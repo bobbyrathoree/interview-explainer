@@ -6,13 +6,13 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/interview-explainer/backend/internal/domain"
 )
 
-// CreateProblem creates a new problem
+// CreateProblem creates a new problem with a deterministic ID
 func (db *DB) CreateProblem(p *domain.Problem) error {
-	p.ID = uuid.New().String()
+	// Generate deterministic ID based on source, number, and title
+	p.ID = domain.GenerateProblemID(p.Source, p.SourceNumber, p.Title)
 	p.CreatedAt = time.Now()
 	p.UpdatedAt = time.Now()
 
@@ -22,9 +22,9 @@ func (db *DB) CreateProblem(p *domain.Problem) error {
 	}
 
 	_, err = db.Exec(`
-		INSERT INTO problems (id, title, source, source_url, difficulty, raw_text, screenshot_url, tags, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-	`, p.ID, p.Title, p.Source, p.SourceURL, p.Difficulty, p.RawText, p.ScreenshotURL, string(tagsJSON), p.CreatedAt, p.UpdatedAt)
+		INSERT INTO problems (id, title, source, source_number, source_url, difficulty, raw_text, screenshot_url, tags, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	`, p.ID, p.Title, p.Source, p.SourceNumber, p.SourceURL, p.Difficulty, p.RawText, p.ScreenshotURL, string(tagsJSON), p.CreatedAt, p.UpdatedAt)
 
 	return err
 }
@@ -33,17 +33,22 @@ func (db *DB) CreateProblem(p *domain.Problem) error {
 func (db *DB) GetProblem(id string) (*domain.Problem, error) {
 	var p domain.Problem
 	var tagsJSON string
+	var sourceNumber sql.NullString
 
 	err := db.QueryRow(`
-		SELECT id, title, source, source_url, difficulty, raw_text, screenshot_url, tags, created_at, updated_at
+		SELECT id, title, source, source_number, source_url, difficulty, raw_text, screenshot_url, tags, created_at, updated_at
 		FROM problems WHERE id = ?
-	`, id).Scan(&p.ID, &p.Title, &p.Source, &p.SourceURL, &p.Difficulty, &p.RawText, &p.ScreenshotURL, &tagsJSON, &p.CreatedAt, &p.UpdatedAt)
+	`, id).Scan(&p.ID, &p.Title, &p.Source, &sourceNumber, &p.SourceURL, &p.Difficulty, &p.RawText, &p.ScreenshotURL, &tagsJSON, &p.CreatedAt, &p.UpdatedAt)
 
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
+	}
+
+	if sourceNumber.Valid {
+		p.SourceNumber = sourceNumber.String
 	}
 
 	if err := json.Unmarshal([]byte(tagsJSON), &p.Tags); err != nil {
@@ -55,7 +60,7 @@ func (db *DB) GetProblem(id string) (*domain.Problem, error) {
 
 // ListProblems retrieves all problems with optional filtering
 func (db *DB) ListProblems(source string, difficulty string, search string) ([]domain.Problem, error) {
-	query := `SELECT id, title, source, source_url, difficulty, raw_text, screenshot_url, tags, created_at, updated_at FROM problems WHERE 1=1`
+	query := `SELECT id, title, source, source_number, source_url, difficulty, raw_text, screenshot_url, tags, created_at, updated_at FROM problems WHERE 1=1`
 	args := []interface{}{}
 
 	if source != "" {
@@ -83,8 +88,12 @@ func (db *DB) ListProblems(source string, difficulty string, search string) ([]d
 	for rows.Next() {
 		var p domain.Problem
 		var tagsJSON string
-		if err := rows.Scan(&p.ID, &p.Title, &p.Source, &p.SourceURL, &p.Difficulty, &p.RawText, &p.ScreenshotURL, &tagsJSON, &p.CreatedAt, &p.UpdatedAt); err != nil {
+		var sourceNumber sql.NullString
+		if err := rows.Scan(&p.ID, &p.Title, &p.Source, &sourceNumber, &p.SourceURL, &p.Difficulty, &p.RawText, &p.ScreenshotURL, &tagsJSON, &p.CreatedAt, &p.UpdatedAt); err != nil {
 			return nil, err
+		}
+		if sourceNumber.Valid {
+			p.SourceNumber = sourceNumber.String
 		}
 		if err := json.Unmarshal([]byte(tagsJSON), &p.Tags); err != nil {
 			return nil, fmt.Errorf("failed to unmarshal tags: %w", err)
@@ -105,9 +114,9 @@ func (db *DB) UpdateProblem(p *domain.Problem) error {
 	}
 
 	result, err := db.Exec(`
-		UPDATE problems SET title = ?, source = ?, source_url = ?, difficulty = ?, raw_text = ?, screenshot_url = ?, tags = ?, updated_at = ?
+		UPDATE problems SET title = ?, source = ?, source_number = ?, source_url = ?, difficulty = ?, raw_text = ?, screenshot_url = ?, tags = ?, updated_at = ?
 		WHERE id = ?
-	`, p.Title, p.Source, p.SourceURL, p.Difficulty, p.RawText, p.ScreenshotURL, string(tagsJSON), p.UpdatedAt, p.ID)
+	`, p.Title, p.Source, p.SourceNumber, p.SourceURL, p.Difficulty, p.RawText, p.ScreenshotURL, string(tagsJSON), p.UpdatedAt, p.ID)
 
 	if err != nil {
 		return err

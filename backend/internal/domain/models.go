@@ -30,6 +30,7 @@ type Problem struct {
 	ID            string     `json:"id"`
 	Title         string     `json:"title"`
 	Source        Source     `json:"source"`
+	SourceNumber  string     `json:"source_number,omitempty"` // e.g., "207" for LeetCode #207
 	SourceURL     string     `json:"source_url,omitempty"`
 	Difficulty    Difficulty `json:"difficulty"`
 	RawText       string     `json:"raw_text,omitempty"`

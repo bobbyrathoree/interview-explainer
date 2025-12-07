@@ -117,7 +117,7 @@ func (db *DB) GetReviewQueue() ([]ReviewQueueItem, error) {
 	// Get all problems with their review schedules
 	rows, err := db.Query(`
 		SELECT
-			p.id, p.title, p.source, p.source_url, p.difficulty, p.raw_text, p.screenshot_url, p.tags, p.created_at, p.updated_at,
+			p.id, p.title, p.source, p.source_number, p.source_url, p.difficulty, p.raw_text, p.screenshot_url, p.tags, p.created_at, p.updated_at,
 			r.ease_factor, r.interval_days, r.next_review, r.review_count, r.last_rating, r.updated_at as r_updated_at
 		FROM problems p
 		LEFT JOIN review_schedules r ON p.id = r.problem_id
@@ -139,17 +139,22 @@ func (db *DB) GetReviewQueue() ([]ReviewQueueItem, error) {
 	for rows.Next() {
 		var p domain.Problem
 		var tagsJSON string
+		var sourceNumber sql.NullString
 		var r domain.ReviewSchedule
-		var ef, nextReview, rUpdated sql.NullFloat64
+		var ef sql.NullFloat64
 		var intervalDays, reviewCount, lastRating sql.NullInt64
 		var nextReviewTime sql.NullTime
 		var rUpdatedTime sql.NullTime
 
 		if err := rows.Scan(
-			&p.ID, &p.Title, &p.Source, &p.SourceURL, &p.Difficulty, &p.RawText, &p.ScreenshotURL, &tagsJSON, &p.CreatedAt, &p.UpdatedAt,
+			&p.ID, &p.Title, &p.Source, &sourceNumber, &p.SourceURL, &p.Difficulty, &p.RawText, &p.ScreenshotURL, &tagsJSON, &p.CreatedAt, &p.UpdatedAt,
 			&ef, &intervalDays, &nextReviewTime, &reviewCount, &lastRating, &rUpdatedTime,
 		); err != nil {
 			return nil, err
+		}
+
+		if sourceNumber.Valid {
+			p.SourceNumber = sourceNumber.String
 		}
 
 		// Parse tags

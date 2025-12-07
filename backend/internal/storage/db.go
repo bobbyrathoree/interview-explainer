@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS problems (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
     source TEXT NOT NULL DEFAULT 'other',
+    source_number TEXT,
     source_url TEXT,
     difficulty TEXT NOT NULL DEFAULT 'medium',
     raw_text TEXT,
