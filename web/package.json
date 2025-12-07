@@ -6,11 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
-    "test": "playwright test",
-    "test:visual": "playwright test visual-capture",
-    "test:components": "playwright test component-captures",
-    "capture": "playwright test visual-capture && echo 'Screenshots in ./screenshots/'"
+    "lint": "next lint"
   },
   "dependencies": {
     "next": "14.2.0",
@@ -23,6 +19,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.42.0",
+    "tsx": "^4.7.0",
     "@types/node": "^20.11.0",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",

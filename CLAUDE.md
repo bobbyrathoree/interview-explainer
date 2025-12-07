@@ -210,79 +210,52 @@ The UI uses a calming dark theme designed for focus and memory retention:
 - Use `cn()` utility for conditional classes
 - Client components marked with `'use client'`
 
-## Agent Visual Testing Workflow
+## Agent Visual Verification (MANDATORY)
 
-Agents can visually verify their UI work by capturing and viewing screenshots.
+**Before marking any UI task as done, agents MUST visually verify their work.**
 
 ### How It Works
 
-1. **Agent makes UI changes**
-2. **Agent runs capture script** to take screenshots
-3. **Agent views the screenshots** using the Read tool (Claude can see images!)
-4. **Agent iterates** until the UI looks correct
+1. Use a unique SESSION_ID (your agent ID or task name)
+2. Capture screenshots to your isolated directory
+3. View the screenshots with the Read tool
+4. Iterate until it looks correct
 
-### Commands
+### Capture Command
 
 ```bash
-# Capture all pages
-./capture.sh
-
-# Capture specific URL
-./capture.sh /problem/leetcode-207
-
-# Capture individual components
-./capture.sh component
-
-# Or from web directory:
-cd web && npm run capture
+SESSION_ID=<your-unique-id> ./capture.sh <url> <screenshot-name>
 ```
 
-### Screenshot Locations
+### Example Agent Workflow
 
-After running captures, screenshots are saved to:
-- `web/screenshots/01-home-library.png`
-- `web/screenshots/02-problem-detail.png`
-- `web/screenshots/03-step-mode.png`
-- `web/screenshots/components/*.png`
+```bash
+# 1. Make your code changes
+# 2. Capture the result (use your agent/task ID as SESSION_ID)
+SESSION_ID=task-abc123 ./capture.sh /problem/leetcode-207 after-changes
 
-### Agent Workflow Example
+# 3. View the screenshot (Read tool can see images)
+# Path: web/screenshots/task-abc123/after-changes.png
 
-```
-1. Agent: [Makes changes to CodeBlock.tsx]
-
-2. Agent: [Runs Bash] ./capture.sh /problem/leetcode-207
-
-3. Agent: [Runs Read] /path/to/web/screenshots/02-problem-detail.png
-   → Claude sees the actual rendered UI
-
-4. Agent: "The code block needs more padding and the syntax highlighting
-          isn't showing. Let me fix that..."
-
-5. Agent: [Edits CodeBlock.tsx]
-
-6. Agent: [Re-runs capture and views again]
-
-7. Repeat until satisfied
+# 4. If it doesn't look right, fix and re-capture
+# 5. Repeat until satisfied
 ```
 
-### Writing Visual Tests
+### Directory Structure
 
-Agents can also create specific test scenarios:
-
-```typescript
-// web/tests/my-feature.spec.ts
-import { test } from '@playwright/test'
-
-test('capture my new component', async ({ page }) => {
-  await page.goto('/my-page')
-  await page.screenshot({
-    path: './screenshots/my-component.png',
-    fullPage: true,
-  })
-})
+Each agent's screenshots are isolated:
+```
+web/screenshots/
+├── task-abc123/          ← Agent 1's screenshots
+│   ├── initial.png
+│   └── after-fix.png
+├── task-def456/          ← Agent 2's screenshots
+│   └── my-component.png
+└── task-xyz789/          ← Agent 3's screenshots
+    └── visualization.png
 ```
 
-Then run: `npx playwright test my-feature`
+Agents only see their own screenshots - no conflicts with parallel work.
 
 ---
 
