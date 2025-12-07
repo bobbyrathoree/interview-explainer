@@ -1,0 +1,118 @@
+{
+  "problem": {
+    "id": "leetcode-207",
+    "title": "Course Schedule",
+    "source": "leetcode",
+    "source_url": "https://leetcode.com/problems/course-schedule/",
+    "difficulty": "medium",
+    "raw_text": "There are a total of numCourses courses you have to take, labeled from 0 to numCourses - 1. You are given an array prerequisites where prerequisites[i] = [ai, bi] indicates that you must take course bi first if you want to take course ai. Return true if you can finish all courses. Otherwise, return false.",
+    "tags": ["Graph", "DFS", "BFS", "Topological Sort", "Cycle Detection"]
+  },
+  "explanation": {
+    "blocks": [
+      {
+        "type": "prose",
+        "order": 1,
+        "content": {
+          "text": "We need to determine if we can complete all courses given their prerequisites. This is essentially asking: can we find a valid ordering of courses where each course comes after its prerequisites?\n\nThe key insight is that this is impossible if and only if there's a circular dependency - course A requires B, B requires C, and C requires A. In graph terms: we need to detect if there's a cycle in a directed graph."
+        }
+      },
+      {
+        "type": "insight",
+        "order": 2,
+        "content": {
+          "title": "This is Cycle Detection in a Directed Graph",
+          "text": "Model courses as nodes and prerequisites as directed edges. If course [1,0] means '1 requires 0', draw an edge from 0→1 (or 1→0 depending on interpretation). A cycle means impossible prerequisites - you can never start!"
+        }
+      },
+      {
+        "type": "pattern",
+        "order": 3,
+        "content": {
+          "name": "Topological Sort / DFS Cycle Detection",
+          "description": "Classic pattern for dependency ordering. Use 3-color DFS: white (unvisited), gray (in current path), black (fully processed). A cycle exists if we visit a gray node."
+        }
+      },
+      {
+        "type": "comparison",
+        "order": 4,
+        "content": {
+          "approaches": [
+            {
+              "name": "BFS (Kahn's Algorithm)",
+              "time": "O(V + E)",
+              "space": "O(V + E)",
+              "pros": "Intuitive, gives actual ordering",
+              "cons": "Slightly more code",
+              "is_optimal": true
+            },
+            {
+              "name": "DFS with 3 colors",
+              "time": "O(V + E)",
+              "space": "O(V + E)",
+              "pros": "Elegant recursion, easy to remember",
+              "cons": "Stack overflow on deep graphs",
+              "is_optimal": true
+            },
+            {
+              "name": "DFS with visited set only",
+              "time": "O(V + E)",
+              "space": "O(V)",
+              "pros": "Less memory",
+              "cons": "Trickier to get right",
+              "is_optimal": false
+            }
+          ]
+        }
+      },
+      {
+        "type": "code",
+        "order": 5,
+        "content": {
+          "language": "python",
+          "code": "def canFinish(numCourses: int, prerequisites: list[list[int]]) -> bool:\n    # Build adjacency list: course -> list of courses that depend on it\n    graph = [[] for _ in range(numCourses)]\n    for course, prereq in prerequisites:\n        graph[prereq].append(course)  # prereq -> course\n    \n    # 0 = unvisited, 1 = visiting (in current DFS path), 2 = visited\n    state = [0] * numCourses\n    \n    def has_cycle(node: int) -> bool:\n        if state[node] == 1:  # Found cycle! Back edge to node in current path\n            return True\n        if state[node] == 2:  # Already fully explored, no cycle here\n            return False\n        \n        state[node] = 1  # Mark as visiting\n        \n        for neighbor in graph[node]:\n            if has_cycle(neighbor):\n                return True\n        \n        state[node] = 2  # Mark as fully visited\n        return False\n    \n    # Check each course (graph may be disconnected)\n    for course in range(numCourses):\n        if has_cycle(course):\n            return False\n    \n    return True",
+          "highlights": [
+            {"start": 10, "end": 13},
+            {"start": 15, "end": 15}
+          ]
+        }
+      },
+      {
+        "type": "complexity",
+        "order": 6,
+        "content": {
+          "time": "O(V + E)",
+          "space": "O(V + E)",
+          "explanation": "V = numCourses, E = len(prerequisites). We visit each node once (O(V)) and traverse each edge once (O(E)). Space for adjacency list is O(E), recursion stack is O(V) in worst case."
+        }
+      },
+      {
+        "type": "interview_tip",
+        "order": 7,
+        "content": {
+          "text": "I recognize this as a cycle detection problem in a directed graph. The prerequisites form dependencies - if there's a circular dependency, it's impossible to complete all courses. I'll use DFS with three states: unvisited, currently visiting (in my DFS stack), and fully visited. If I ever reach a node that's 'currently visiting', I've found a cycle and return false."
+        }
+      },
+      {
+        "type": "example",
+        "order": 8,
+        "content": {
+          "input": "numCourses = 4, prerequisites = [[1,0],[2,0],[3,1],[3,2]]",
+          "output": "true",
+          "trace": [
+            {"description": "Build graph: 0→[1,2], 1→[3], 2→[3]", "state": {"graph": "0→1,2 | 1→3 | 2→3"}},
+            {"description": "DFS from 0: mark 0 as visiting", "state": {"visiting": [0]}},
+            {"description": "Visit neighbor 1: mark 1 as visiting", "state": {"visiting": [0, 1]}},
+            {"description": "Visit neighbor 3: mark 3 as visiting", "state": {"visiting": [0, 1, 3]}},
+            {"description": "3 has no neighbors, mark as visited", "state": {"visited": [3]}},
+            {"description": "Backtrack: mark 1 as visited", "state": {"visited": [3, 1]}},
+            {"description": "Visit neighbor 2: mark 2 as visiting", "state": {"visiting": [0, 2]}},
+            {"description": "2's neighbor 3 already visited, skip", "state": {}},
+            {"description": "Mark 2 as visited, then 0 as visited", "state": {"visited": [3, 1, 2, 0]}},
+            {"description": "All nodes visited with no cycle found → return true", "state": {}}
+          ]
+        }
+      }
+    ]
+  }
+}

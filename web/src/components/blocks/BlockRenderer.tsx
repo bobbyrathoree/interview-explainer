@@ -1,0 +1,92 @@
+'use client'
+
+import { ExplanationBlock } from '@/lib/types'
+import { ProseBlock } from './ProseBlock'
+import { CodeBlock } from './CodeBlock'
+import { InsightBlock } from './InsightBlock'
+import { ComplexityBlock } from './ComplexityBlock'
+import { PatternBlock } from './PatternBlock'
+import { InterviewTipBlock } from './InterviewTipBlock'
+import { ComparisonBlock } from './ComparisonBlock'
+
+interface BlockRendererProps {
+  block: ExplanationBlock
+  onAnnotate?: (blockIndex: number) => void
+}
+
+export function BlockRenderer({ block, onAnnotate }: BlockRendererProps) {
+  const content = block.content as Record<string, unknown>
+
+  switch (block.type) {
+    case 'prose':
+      return <ProseBlock text={content.text as string} />
+
+    case 'code':
+      return (
+        <CodeBlock
+          language={content.language as string}
+          code={content.code as string}
+          highlights={content.highlights as { start: number; end: number }[] | undefined}
+        />
+      )
+
+    case 'insight':
+      return (
+        <InsightBlock
+          title={content.title as string}
+          content={content.content as string}
+        />
+      )
+
+    case 'complexity':
+      return (
+        <ComplexityBlock
+          time={content.time as string}
+          space={content.space as string}
+          explanation={content.explanation as string}
+        />
+      )
+
+    case 'pattern':
+      return (
+        <PatternBlock
+          name={content.name as string}
+          description={content.description as string}
+        />
+      )
+
+    case 'interview_tip':
+      return <InterviewTipBlock content={content.content as string} />
+
+    case 'comparison':
+      return (
+        <ComparisonBlock
+          approaches={content.approaches as {
+            name: string
+            time: string
+            space: string
+            pros?: string
+            cons?: string
+            is_optimal: boolean
+          }[]}
+        />
+      )
+
+    case 'example':
+    case 'visualization':
+    case 'step':
+      // TODO: Implement these blocks
+      return (
+        <div className="card bg-bg-tertiary text-text-muted text-sm">
+          Block type "{block.type}" not yet implemented
+        </div>
+      )
+
+    default:
+      return (
+        <div className="card bg-accent-error/10 text-accent-error text-sm">
+          Unknown block type: {block.type}
+        </div>
+      )
+  }
+}
