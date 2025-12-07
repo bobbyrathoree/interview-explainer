@@ -39,6 +39,11 @@ yarn-error.log*
 coverage/
 .nyc_output/
 
+# Playwright
+web/test-results/
+web/playwright-report/
+web/screenshots/
+
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts

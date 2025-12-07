@@ -210,6 +210,82 @@ The UI uses a calming dark theme designed for focus and memory retention:
 - Use `cn()` utility for conditional classes
 - Client components marked with `'use client'`
 
+## Agent Visual Testing Workflow
+
+Agents can visually verify their UI work by capturing and viewing screenshots.
+
+### How It Works
+
+1. **Agent makes UI changes**
+2. **Agent runs capture script** to take screenshots
+3. **Agent views the screenshots** using the Read tool (Claude can see images!)
+4. **Agent iterates** until the UI looks correct
+
+### Commands
+
+```bash
+# Capture all pages
+./capture.sh
+
+# Capture specific URL
+./capture.sh /problem/leetcode-207
+
+# Capture individual components
+./capture.sh component
+
+# Or from web directory:
+cd web && npm run capture
+```
+
+### Screenshot Locations
+
+After running captures, screenshots are saved to:
+- `web/screenshots/01-home-library.png`
+- `web/screenshots/02-problem-detail.png`
+- `web/screenshots/03-step-mode.png`
+- `web/screenshots/components/*.png`
+
+### Agent Workflow Example
+
+```
+1. Agent: [Makes changes to CodeBlock.tsx]
+
+2. Agent: [Runs Bash] ./capture.sh /problem/leetcode-207
+
+3. Agent: [Runs Read] /path/to/web/screenshots/02-problem-detail.png
+   → Claude sees the actual rendered UI
+
+4. Agent: "The code block needs more padding and the syntax highlighting
+          isn't showing. Let me fix that..."
+
+5. Agent: [Edits CodeBlock.tsx]
+
+6. Agent: [Re-runs capture and views again]
+
+7. Repeat until satisfied
+```
+
+### Writing Visual Tests
+
+Agents can also create specific test scenarios:
+
+```typescript
+// web/tests/my-feature.spec.ts
+import { test } from '@playwright/test'
+
+test('capture my new component', async ({ page }) => {
+  await page.goto('/my-page')
+  await page.screenshot({
+    path: './screenshots/my-component.png',
+    fullPage: true,
+  })
+})
+```
+
+Then run: `npx playwright test my-feature`
+
+---
+
 ## Future Work (TODO)
 
 1. **AI Integration** (`backend/internal/ai/`)
