@@ -40,13 +40,11 @@ export function VizPlayer({
     if (isPlaying) {
       const interval = 1000 / speed
       intervalRef.current = setInterval(() => {
-        onStepChange((prev) => {
-          if (prev >= totalSteps - 1) {
-            onPlayPause() // Stop when reaching the end
-            return prev
-          }
-          return prev + 1
-        })
+        if (currentStep >= totalSteps - 1) {
+          onPlayPause() // Stop when reaching the end
+        } else {
+          onStepChange(currentStep + 1)
+        }
       }, interval)
     }
 
@@ -55,7 +53,7 @@ export function VizPlayer({
         clearInterval(intervalRef.current)
       }
     }
-  }, [isPlaying, speed, totalSteps, onStepChange, onPlayPause])
+  }, [isPlaying, speed, totalSteps, currentStep, onStepChange, onPlayPause])
 
   const handleFirst = () => onStepChange(0)
   const handlePrev = () => onStepChange(Math.max(0, currentStep - 1))

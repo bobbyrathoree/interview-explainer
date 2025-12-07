@@ -326,11 +326,14 @@ func GetReviewQueue(db *storage.DB) http.HandlerFunc {
 	}
 }
 
-// AI generation handler (placeholder - will be implemented with Claude API)
-
+// GenerateExplanation is intentionally not implemented.
+// This project does NOT use an external AI API. Instead, explanations are created by:
+// 1. User posts a screenshot in a Claude Code CLI session
+// 2. Claude/agents analyze the image and create explanation JSON
+// 3. The JSON is saved via POST /api/explanations
+// This endpoint exists only for potential future use.
 func GenerateExplanation(db *storage.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// TODO: Implement Claude API integration
-		writeError(w, http.StatusNotImplemented, "AI generation not yet implemented")
+		writeError(w, http.StatusNotImplemented, "AI generation handled via Claude Code CLI, not this endpoint")
 	}
 }

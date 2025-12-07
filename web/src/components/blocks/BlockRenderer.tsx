@@ -9,6 +9,8 @@ import { PatternBlock } from './PatternBlock'
 import { InterviewTipBlock } from './InterviewTipBlock'
 import { ComparisonBlock } from './ComparisonBlock'
 import { VisualizationBlock } from './VisualizationBlock'
+import { ExampleBlock } from './ExampleBlock'
+import { StepBlock } from './StepBlock'
 
 interface BlockRendererProps {
   block: ExplanationBlock
@@ -88,12 +90,20 @@ export function BlockRenderer({ block, onAnnotate }: BlockRendererProps) {
       )
 
     case 'example':
-    case 'step':
-      // TODO: Implement these blocks
       return (
-        <div className="card bg-bg-tertiary text-text-muted text-sm">
-          Block type "{block.type}" not yet implemented
-        </div>
+        <ExampleBlock
+          input={content.input as string}
+          output={content.output as string}
+          trace={content.trace as { description: string; state: unknown }[] | undefined}
+        />
+      )
+
+    case 'step':
+      return (
+        <StepBlock
+          title={content.title as string}
+          blocks={content.blocks as ExplanationBlock[]}
+        />
       )
 
     default:
