@@ -8,6 +8,7 @@ import { ComplexityBlock } from './ComplexityBlock'
 import { PatternBlock } from './PatternBlock'
 import { InterviewTipBlock } from './InterviewTipBlock'
 import { ComparisonBlock } from './ComparisonBlock'
+import { VisualizationBlock } from './VisualizationBlock'
 
 interface BlockRendererProps {
   block: ExplanationBlock
@@ -72,8 +73,21 @@ export function BlockRenderer({ block, onAnnotate }: BlockRendererProps) {
         />
       )
 
-    case 'example':
     case 'visualization':
+      return (
+        <VisualizationBlock
+          viz_type={content.viz_type as 'array' | 'matrix' | 'tree' | 'graph' | 'stack' | 'heap' | 'linked_list'}
+          initial_state={content.initial_state as { values: (number | string)[]; pointers?: Record<string, number> }}
+          steps={content.steps as {
+            description: string
+            code_line?: number
+            state_changes: { values?: (number | string)[]; pointers?: Record<string, number> }
+            highlights?: { indices?: number[]; nodes?: string[]; color: string }[]
+          }[]}
+        />
+      )
+
+    case 'example':
     case 'step':
       // TODO: Implement these blocks
       return (
