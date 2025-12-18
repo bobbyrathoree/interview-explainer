@@ -1,0 +1,135 @@
+{
+  "problem": {
+    "id": "leetcode-23-merge-k-sorted-lists",
+    "title": "Merge k Sorted Lists",
+    "source": "leetcode",
+    "source_number": "23",
+    "source_url": "https://leetcode.com/problems/merge-k-sorted-lists/",
+    "difficulty": "hard",
+    "raw_text": "You are given an array of k linked-lists lists, each linked-list is sorted in ascending order. Merge all the linked-lists into one sorted linked-list and return it.",
+    "tags": ["Linked List", "Heap", "Priority Queue", "Divide and Conquer", "Merge Sort"]
+  },
+  "explanation": {
+    "blocks": [
+      {
+        "type": "prose",
+        "order": 1,
+        "content": {
+          "text": "We have k sorted linked lists and need to merge them into one sorted list. The naive approach would be to repeatedly find the minimum head across all k lists, but that's O(k) for each node we process - very inefficient!\n\nThink about what we're really doing: at each step, we need to pick the smallest element from k candidates (the head of each list). This is exactly what a min-heap is designed for - efficiently tracking and retrieving the minimum from a dynamic set of values."
+        }
+      },
+      {
+        "type": "insight",
+        "order": 2,
+        "content": {
+          "title": "Use a Min-Heap to Track the Smallest Available Node",
+          "text": "Instead of scanning all k list heads every time, maintain a min-heap of size at most k. Pop the smallest node, add it to the result, and push its next node back into the heap. This reduces finding the minimum from O(k) to O(log k) per node!"
+        }
+      },
+      {
+        "type": "pattern",
+        "order": 3,
+        "content": {
+          "name": "Min-Heap / Priority Queue",
+          "description": "Use a heap to efficiently track the minimum element across multiple sorted sequences. This pattern appears in k-way merge problems, merging sorted files, and external sorting algorithms."
+        }
+      },
+      {
+        "type": "comparison",
+        "order": 4,
+        "content": {
+          "approaches": [
+            {
+              "name": "Brute Force (scan all heads)",
+              "time": "O(N * k)",
+              "space": "O(1)",
+              "pros": "Simple to understand, no extra data structures",
+              "cons": "Too slow for large k, inefficient O(k) scan per node",
+              "code": "from typing import Optional\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef mergeKLists(lists: list[Optional[ListNode]]) -> Optional[ListNode]:\n    dummy = ListNode(0)\n    current = dummy\n    \n    while True:\n        # Find the list with minimum head value\n        min_idx = -1\n        min_val = float('inf')\n        \n        for i in range(len(lists)):\n            if lists[i] and lists[i].val < min_val:\n                min_val = lists[i].val\n                min_idx = i\n        \n        # If no list has nodes left, we're done\n        if min_idx == -1:\n            break\n        \n        # Add the minimum node to result\n        current.next = lists[min_idx]\n        current = current.next\n        \n        # Move the pointer in that list forward\n        lists[min_idx] = lists[min_idx].next\n    \n    return dummy.next",
+              "implemented": false,
+              "is_optimal": false
+            },
+            {
+              "name": "Merge pairs sequentially",
+              "time": "O(N * k)",
+              "space": "O(1)",
+              "pros": "Reuses merge two lists logic, easy to implement",
+              "cons": "Wasteful - earlier lists get traversed multiple times",
+              "code": "from typing import Optional\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef mergeTwoLists(l1: Optional[ListNode], l2: Optional[ListNode]) -> Optional[ListNode]:\n    dummy = ListNode(0)\n    current = dummy\n    \n    while l1 and l2:\n        if l1.val < l2.val:\n            current.next = l1\n            l1 = l1.next\n        else:\n            current.next = l2\n            l2 = l2.next\n        current = current.next\n    \n    current.next = l1 if l1 else l2\n    return dummy.next\n\ndef mergeKLists(lists: list[Optional[ListNode]]) -> Optional[ListNode]:\n    if not lists:\n        return None\n    \n    # Merge lists one by one\n    result = lists[0]\n    for i in range(1, len(lists)):\n        result = mergeTwoLists(result, lists[i])\n    \n    return result",
+              "implemented": false,
+              "is_optimal": false
+            },
+            {
+              "name": "Min-Heap (Priority Queue)",
+              "time": "O(N log k)",
+              "space": "O(k)",
+              "pros": "Optimal time complexity, elegant, intuitive once you know heaps",
+              "cons": "Requires heap implementation, slightly more space",
+              "code": "import heapq\nfrom typing import Optional\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n    \n    def __lt__(self, other):\n        return self.val < other.val\n\ndef mergeKLists(lists: list[Optional[ListNode]]) -> Optional[ListNode]:\n    heap = []\n    for head in lists:\n        if head:\n            heapq.heappush(heap, head)\n    \n    dummy = ListNode(0)\n    current = dummy\n    \n    while heap:\n        smallest = heapq.heappop(heap)\n        current.next = smallest\n        current = current.next\n        \n        if smallest.next:\n            heapq.heappush(heap, smallest.next)\n    \n    return dummy.next",
+              "implemented": true,
+              "is_optimal": true
+            },
+            {
+              "name": "Divide and Conquer",
+              "time": "O(N log k)",
+              "space": "O(log k)",
+              "pros": "Also optimal, uses less space (recursion stack only)",
+              "cons": "More complex to implement, harder to explain in interview",
+              "code": "from typing import Optional\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef mergeTwoLists(l1: Optional[ListNode], l2: Optional[ListNode]) -> Optional[ListNode]:\n    if not l1:\n        return l2\n    if not l2:\n        return l1\n    \n    if l1.val < l2.val:\n        l1.next = mergeTwoLists(l1.next, l2)\n        return l1\n    else:\n        l2.next = mergeTwoLists(l1, l2.next)\n        return l2\n\ndef mergeKListsHelper(lists: list[Optional[ListNode]], left: int, right: int) -> Optional[ListNode]:\n    if left == right:\n        return lists[left]\n    if left > right:\n        return None\n    \n    mid = (left + right) // 2\n    l1 = mergeKListsHelper(lists, left, mid)\n    l2 = mergeKListsHelper(lists, mid + 1, right)\n    \n    return mergeTwoLists(l1, l2)\n\ndef mergeKLists(lists: list[Optional[ListNode]]) -> Optional[ListNode]:\n    if not lists:\n        return None\n    return mergeKListsHelper(lists, 0, len(lists) - 1)",
+              "implemented": false,
+              "is_optimal": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "code",
+        "order": 5,
+        "content": {
+          "language": "python",
+          "code": "import heapq\nfrom typing import Optional\n\nclass ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n    \n    # Make ListNode comparable for heap operations\n    def __lt__(self, other):\n        return self.val < other.val\n\ndef mergeKLists(lists: list[Optional[ListNode]]) -> Optional[ListNode]:\n    # Initialize min-heap with the head of each non-empty list\n    heap = []\n    for head in lists:\n        if head:  # Skip empty lists\n            heapq.heappush(heap, head)\n    \n    # Create dummy head for result list\n    dummy = ListNode(0)\n    current = dummy\n    \n    # Process heap until empty\n    while heap:\n        # Pop the smallest node\n        smallest = heapq.heappop(heap)\n        \n        # Add to result list\n        current.next = smallest\n        current = current.next\n        \n        # If this node has a next, push it to the heap\n        if smallest.next:\n            heapq.heappush(heap, smallest.next)\n    \n    return dummy.next",
+          "highlights": [
+            {"start": 27, "end": 27},
+            {"start": 34, "end": 35}
+          ]
+        }
+      },
+      {
+        "type": "complexity",
+        "order": 6,
+        "content": {
+          "time": "O(N log k)",
+          "space": "O(k)",
+          "explanation": "N = total number of nodes across all lists, k = number of lists. We process each of the N nodes exactly once. For each node, we do a heap pop (O(log k)) and potentially a heap push (O(log k)). The heap never exceeds k elements (one head per list). Space is O(k) for the heap."
+        }
+      },
+      {
+        "type": "interview_tip",
+        "order": 7,
+        "content": {
+          "text": "I recognize this as a k-way merge problem. The key insight is that we need to efficiently find the minimum among k values repeatedly. A min-heap is perfect for this - it maintains the smallest element at the top in O(log k) time. I'll initialize the heap with the head of each list, then repeatedly pop the minimum, add it to my result, and push its next node back into the heap. This gives us O(N log k) time where N is the total nodes, which is optimal since we must process every node at least once."
+        }
+      },
+      {
+        "type": "example",
+        "order": 8,
+        "content": {
+          "input": "lists = [[1,4,5], [1,3,4], [2,6]]",
+          "output": "[1,1,2,3,4,4,5,6]",
+          "trace": [
+            {"description": "Initialize heap with first nodes: [1(L0), 1(L1), 2(L2)]", "state": {"heap": "[1, 1, 2]", "result": "[]"}},
+            {"description": "Pop min=1(L0), add to result, push 4(L0)", "state": {"heap": "[1, 2, 4]", "result": "[1]"}},
+            {"description": "Pop min=1(L1), add to result, push 3(L1)", "state": {"heap": "[2, 3, 4]", "result": "[1,1]"}},
+            {"description": "Pop min=2(L2), add to result, push 6(L2)", "state": {"heap": "[3, 4, 6]", "result": "[1,1,2]"}},
+            {"description": "Pop min=3(L1), add to result, push 4(L1)", "state": {"heap": "[4, 4, 6]", "result": "[1,1,2,3]"}},
+            {"description": "Pop min=4(L0), add to result, push 5(L0)", "state": {"heap": "[4, 5, 6]", "result": "[1,1,2,3,4]"}},
+            {"description": "Pop min=4(L1), add to result, no next node", "state": {"heap": "[5, 6]", "result": "[1,1,2,3,4,4]"}},
+            {"description": "Pop min=5(L0), add to result, no next node", "state": {"heap": "[6]", "result": "[1,1,2,3,4,4,5]"}},
+            {"description": "Pop min=6(L2), add to result, heap empty", "state": {"heap": "[]", "result": "[1,1,2,3,4,4,5,6]"}},
+            {"description": "Heap empty, return result", "state": {}}
+          ]
+        }
+      }
+    ]
+  }
+}

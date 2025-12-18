@@ -11,6 +11,7 @@ import { ComparisonBlock } from './ComparisonBlock'
 import { VisualizationBlock } from './VisualizationBlock'
 import { ExampleBlock } from './ExampleBlock'
 import { StepBlock } from './StepBlock'
+import { ProblemStatementBlock } from './ProblemStatementBlock'
 
 interface BlockRendererProps {
   block: ExplanationBlock
@@ -21,6 +22,19 @@ export function BlockRenderer({ block, onAnnotate }: BlockRendererProps) {
   const content = block.content as Record<string, unknown>
 
   switch (block.type) {
+    case 'problem_statement':
+      return (
+        <ProblemStatementBlock
+          description={content.description as string}
+          examples={content.examples as {
+            input: string
+            output: string
+            explanation?: string
+          }[]}
+          constraints={content.constraints as string[]}
+        />
+      )
+
     case 'prose':
       return <ProseBlock text={content.text as string} />
 
@@ -70,6 +84,8 @@ export function BlockRenderer({ block, onAnnotate }: BlockRendererProps) {
             space: string
             pros?: string
             cons?: string
+            code?: string
+            implemented?: boolean
             is_optimal: boolean
           }[]}
         />

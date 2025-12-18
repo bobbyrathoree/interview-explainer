@@ -21,6 +21,37 @@ You are creating explanations for algorithm problems to help someone prepare for
 
 Each explanation is an array of blocks. Use these types:
 
+### `problem_statement` - Full Problem Description
+```json
+{
+  "type": "problem_statement",
+  "order": 1,
+  "content": {
+    "description": "Given numCourses and a list of prerequisite pairs, determine if it's possible to finish all courses.",
+    "examples": [
+      {
+        "input": "numCourses = 2, prerequisites = [[1,0]]",
+        "output": "true",
+        "explanation": "Take course 0 first, then course 1."
+      },
+      {
+        "input": "numCourses = 2, prerequisites = [[1,0],[0,1]]",
+        "output": "false",
+        "explanation": "Course 0 depends on 1 and course 1 depends on 0 - impossible!"
+      }
+    ],
+    "constraints": [
+      "1 <= numCourses <= 2000",
+      "0 <= prerequisites.length <= 5000",
+      "prerequisites[i].length == 2"
+    ]
+  }
+}
+```
+**Use for**: Complete problem statement with concrete examples and constraints. Should be the FIRST block in your explanation to give full context before showing the solution.
+
+---
+
 ### `prose` - Narrative Text
 ```json
 {
@@ -65,7 +96,7 @@ Each explanation is an array of blocks. Use these types:
 
 ---
 
-### `comparison` - Compare Approaches
+### `comparison` - Compare Approaches (⚠️ CRITICAL)
 ```json
 {
   "type": "comparison",
@@ -78,6 +109,8 @@ Each explanation is an array of blocks. Use these types:
         "space": "O(V + E)",
         "pros": "Intuitive, gives actual ordering",
         "cons": "Slightly more code",
+        "code": "def canFinish(numCourses, prerequisites):\n    indegree = [0] * numCourses\n    graph = [[] for _ in range(numCourses)]\n    for course, prereq in prerequisites:\n        graph[prereq].append(course)\n        indegree[course] += 1\n    \n    queue = deque([i for i in range(numCourses) if indegree[i] == 0])\n    completed = 0\n    \n    while queue:\n        node = queue.popleft()\n        completed += 1\n        for neighbor in graph[node]:\n            indegree[neighbor] -= 1\n            if indegree[neighbor] == 0:\n                queue.append(neighbor)\n    \n    return completed == numCourses",
+        "implemented": true,
         "is_optimal": true
       },
       {
@@ -86,17 +119,27 @@ Each explanation is an array of blocks. Use these types:
         "space": "O(V + E)",
         "pros": "Elegant recursion",
         "cons": "Stack overflow on deep graphs",
+        "code": "def canFinish(numCourses, prerequisites):\n    graph = [[] for _ in range(numCourses)]\n    for course, prereq in prerequisites:\n        graph[prereq].append(course)\n    \n    state = [0] * numCourses  # 0=unvisited, 1=visiting, 2=visited\n    \n    def has_cycle(node):\n        if state[node] == 1: return True\n        if state[node] == 2: return False\n        state[node] = 1\n        for neighbor in graph[node]:\n            if has_cycle(neighbor): return True\n        state[node] = 2\n        return False\n    \n    return not any(has_cycle(i) for i in range(numCourses))",
+        "implemented": false,
         "is_optimal": true
       }
     ]
   }
 }
 ```
-**Use for**: Showing why the chosen approach is best, or when multiple approaches are valid.
+
+**⚠️ MANDATORY REQUIREMENTS:**
+1. **EVERY approach MUST have `code`** - Full, working Python implementation (not snippets with `...`)
+2. **Set `implemented: true`** on exactly ONE approach (the one shown in the main `code` block)
+3. **Set `is_optimal: true`** on optimal approaches (can be multiple)
+4. **Include 2-4 approaches** per problem (brute force, suboptimal, optimal)
+5. **Code must be COMPLETE and RUNNABLE** - No placeholder `...` or truncated code
+
+**Users can expand/collapse "Show Code" for each approach. If code is missing, the button won't appear!**
 
 ---
 
-### `code` - Python Solution
+### `code` - Python Solution (Main Implementation)
 ```json
 {
   "type": "code",
@@ -105,12 +148,29 @@ Each explanation is an array of blocks. Use these types:
     "language": "python",
     "code": "def canFinish(numCourses: int, prerequisites: list[list[int]]) -> bool:\n    # Build adjacency list\n    graph = [[] for _ in range(numCourses)]\n    for course, prereq in prerequisites:\n        graph[prereq].append(course)\n    \n    state = [0] * numCourses  # 0=unvisited, 1=visiting, 2=visited\n    \n    def has_cycle(node: int) -> bool:\n        if state[node] == 1:  # Cycle found!\n            return True\n        if state[node] == 2:\n            return False\n        state[node] = 1\n        for neighbor in graph[node]:\n            if has_cycle(neighbor):\n                return True\n        state[node] = 2\n        return False\n    \n    return not any(has_cycle(i) for i in range(numCourses))",
     "highlights": [
-      {"start": 10, "end": 13}
+      {"start": 10, "end": 11}
     ]
   }
 }
 ```
-**Use for**: The actual solution code. Always Python. Add comments. Use `highlights` to emphasize key lines.
+
+**Requirements:**
+- **Must match** the approach marked `implemented: true` in the comparison block
+- Always Python with type hints
+- Include helpful comments
+
+**⚠️ HIGHLIGHT GUIDELINES:**
+Highlights should emphasize the **CORE INSIGHT** of the algorithm - the 1-3 lines that make it work:
+
+| Problem Type | What to Highlight |
+|--------------|-------------------|
+| Cycle detection | The condition that detects the cycle |
+| Two pointers | The pointer movement logic |
+| DP | The recurrence relation / state transition |
+| BFS/DFS | The key traversal decision |
+| Sliding window | The window expansion/contraction |
+
+**If no single "aha" line exists, OMIT the highlights field entirely.** Don't highlight random lines!
 
 ---
 
@@ -232,14 +292,15 @@ Each explanation is an array of blocks. Use these types:
 - **Interview-ready** - What would you actually say?
 
 ### Block Order (Recommended)
-1. `prose` - Problem understanding
-2. `insight` - Key realization
-3. `pattern` - Algorithm pattern name
-4. `comparison` - Why this approach
-5. `code` - The solution
-6. `complexity` - Time/space analysis
-7. `interview_tip` - How to verbalize
-8. `example` - Concrete walkthrough
+1. `problem_statement` - Full problem with examples and constraints (FIRST!)
+2. `prose` - Problem understanding and approach
+3. `insight` - Key realization
+4. `pattern` - Algorithm pattern name
+5. `comparison` - Compare different approaches with code
+6. `code` - The main solution (should match the `implemented: true` approach)
+7. `complexity` - Time/space analysis
+8. `interview_tip` - How to verbalize
+9. `example` - Concrete walkthrough
 
 ---
 
@@ -287,16 +348,38 @@ See `examples/course-schedule.json` for a full explanation of LeetCode #207.
 
 ---
 
-## Agent Checklist
+## Agent Checklist (⚠️ MANDATORY)
 
-Before submitting your explanation:
+Before submitting your explanation, verify ALL of these:
 
-- [ ] Does the insight truly explain *why* this approach works?
-- [ ] Is the code correct and well-commented?
-- [ ] Is the complexity analysis accurate?
-- [ ] Would the interview tip sound natural spoken aloud?
-- [ ] Does the example trace through clearly?
-- [ ] Are all block types valid and properly formatted?
+### Schema Consistency
+- [ ] `problem.id` follows format: `leetcode-{number}-{slug}` (e.g., `leetcode-207-course-schedule`)
+- [ ] `problem.source_number` field exists and matches the problem number
+- [ ] All blocks have sequential `order` values starting from 1
+
+### Comparison Block (CRITICAL)
+- [ ] **EVERY approach has `code` field** with COMPLETE, RUNNABLE Python
+- [ ] Exactly ONE approach has `implemented: true`
+- [ ] At least ONE approach has `is_optimal: true`
+- [ ] 2-4 approaches included (brute force → optimal progression)
+- [ ] No `...` or truncated code snippets
+
+### Code Block
+- [ ] Main code matches the `implemented: true` approach from comparison
+- [ ] Highlights point to the CORE INSIGHT lines (or omitted if none)
+- [ ] Code is complete, runnable Python with type hints
+- [ ] Comments explain non-obvious logic
+
+### Content Quality
+- [ ] Insight explains *why* this approach works (the "aha!")
+- [ ] Interview tip sounds natural spoken aloud
+- [ ] Example trace shows step-by-step execution
+- [ ] Complexity analysis is accurate with explanation
+
+### Final Validation
+- [ ] JSON is valid (no trailing commas, proper escaping)
+- [ ] All required fields present for each block type
+- [ ] Block order follows recommended sequence
 
 ---
 

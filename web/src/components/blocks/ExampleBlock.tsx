@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronRight, Play } from 'lucide-react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Play, ChevronRight } from 'lucide-react'
+import { AlgorithmJourney } from '@/components/viz'
 
 interface TraceStep {
   description: string
@@ -15,7 +17,6 @@ interface ExampleBlockProps {
 }
 
 export function ExampleBlock({ input, output, trace }: ExampleBlockProps) {
-  const [currentStep, setCurrentStep] = useState(0)
   const [showTrace, setShowTrace] = useState(false)
 
   return (
@@ -45,7 +46,7 @@ export function ExampleBlock({ input, output, trace }: ExampleBlockProps) {
 
       {/* Trace (optional) */}
       {trace && trace.length > 0 && (
-        <div className="space-y-3 pt-2 border-t border-bg-tertiary">
+        <div className="space-y-4 pt-4 border-t border-bg-tertiary">
           <button
             onClick={() => setShowTrace(!showTrace)}
             className="flex items-center gap-2 text-sm text-accent-insight hover:text-accent-insight/80 transition-colors"
@@ -54,64 +55,24 @@ export function ExampleBlock({ input, output, trace }: ExampleBlockProps) {
               size={16}
               className={`transform transition-transform ${showTrace ? 'rotate-90' : ''}`}
             />
-            {showTrace ? 'Hide' : 'Show'} step-by-step trace ({trace.length} steps)
+            <span className="font-medium">
+              {showTrace ? 'Hide' : 'Show'} Algorithm Journey
+            </span>
+            <span className="text-text-muted">({trace.length} steps)</span>
           </button>
 
-          {showTrace && (
-            <div className="space-y-3">
-              {/* Step navigation */}
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => setCurrentStep(Math.max(0, currentStep - 1))}
-                  disabled={currentStep === 0}
-                  className="px-3 py-1 text-sm bg-bg-tertiary rounded hover:bg-bg-tertiary/80 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Prev
-                </button>
-                <span className="text-sm text-text-secondary">
-                  Step {currentStep + 1} of {trace.length}
-                </span>
-                <button
-                  onClick={() => setCurrentStep(Math.min(trace.length - 1, currentStep + 1))}
-                  disabled={currentStep === trace.length - 1}
-                  className="px-3 py-1 text-sm bg-bg-tertiary rounded hover:bg-bg-tertiary/80 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Next
-                </button>
-              </div>
-
-              {/* Current step */}
-              <div className="bg-bg-primary rounded-lg p-4 space-y-2">
-                <p className="text-text-primary">{trace[currentStep].description}</p>
-                {trace[currentStep].state !== undefined && trace[currentStep].state !== null && (
-                  <pre className="text-xs text-text-secondary font-mono overflow-x-auto">
-                    {typeof trace[currentStep].state === 'string'
-                      ? String(trace[currentStep].state)
-                      : JSON.stringify(trace[currentStep].state, null, 2)}
-                  </pre>
-                )}
-              </div>
-
-              {/* Step indicators */}
-              <div className="flex gap-1 flex-wrap">
-                {trace.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setCurrentStep(idx)}
-                    className={`w-6 h-6 rounded text-xs ${
-                      idx === currentStep
-                        ? 'bg-accent-insight text-white'
-                        : idx < currentStep
-                        ? 'bg-accent-code/20 text-accent-code'
-                        : 'bg-bg-tertiary text-text-muted'
-                    }`}
-                  >
-                    {idx + 1}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          <AnimatePresence>
+            {showTrace && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                <AlgorithmJourney trace={trace} input={input} />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
     </div>

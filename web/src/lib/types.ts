@@ -29,6 +29,7 @@ export interface Explanation {
 }
 
 export type BlockType =
+  | 'problem_statement'
   | 'prose'
   | 'code'
   | 'insight'
@@ -90,8 +91,20 @@ export interface ComparisonContent {
     space: string
     pros?: string
     cons?: string
+    code?: string
+    implemented?: boolean
     is_optimal: boolean
   }[]
+}
+
+export interface ProblemStatementContent {
+  description: string
+  examples: {
+    input: string
+    output: string
+    explanation?: string
+  }[]
+  constraints: string[]
 }
 
 export interface VisualizationContent {

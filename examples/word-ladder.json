@@ -1,0 +1,127 @@
+{
+  "problem": {
+    "id": "leetcode-127-word-ladder",
+    "title": "Word Ladder",
+    "source": "leetcode",
+    "source_number": "127",
+    "source_url": "https://leetcode.com/problems/word-ladder/",
+    "difficulty": "hard",
+    "raw_text": "Given two words beginWord and endWord, and a dictionary wordList, return the number of words in the shortest transformation sequence from beginWord to endWord, or 0 if no such sequence exists. Every adjacent pair of words differs by a single letter. Every intermediate word must be in wordList.",
+    "tags": ["Graph", "BFS", "Hash Table", "String", "Shortest Path"]
+  },
+  "explanation": {
+    "blocks": [
+      {
+        "type": "prose",
+        "order": 1,
+        "content": {
+          "text": "We need to transform one word into another by changing one letter at a time, where each intermediate word must exist in the dictionary. The goal is to find the shortest transformation sequence.\n\nAt first glance, this looks like a string problem. But the key constraint - 'shortest transformation sequence' - should make you think: this is a shortest path problem!"
+        }
+      },
+      {
+        "type": "insight",
+        "order": 2,
+        "content": {
+          "title": "This is Shortest Path in an Unweighted Graph!",
+          "text": "Model each word as a node in a graph. Two nodes are connected by an edge if their words differ by exactly one letter. Finding the shortest transformation sequence is finding the shortest path from beginWord to endWord. Since all edges have the same weight (1 transformation), use BFS!"
+        }
+      },
+      {
+        "type": "pattern",
+        "order": 3,
+        "content": {
+          "name": "BFS for Shortest Path in Unweighted Graph",
+          "description": "When you need the shortest path and all edges have equal weight, BFS is the go-to algorithm. It explores nodes level by level, guaranteeing that the first time you reach a node, you've found the shortest path to it."
+        }
+      },
+      {
+        "type": "comparison",
+        "order": 4,
+        "content": {
+          "approaches": [
+            {
+              "name": "BFS with Naive Neighbor Check",
+              "time": "O(M × N²)",
+              "space": "O(N)",
+              "pros": "Simple to understand, no preprocessing needed",
+              "cons": "Slow for large dictionaries - checks every word to find neighbors",
+              "code": "from collections import deque\n\ndef ladderLength(beginWord: str, endWord: str, wordList: list[str]) -> int:\n    if endWord not in wordList:\n        return 0\n    \n    word_set = set(wordList)\n    queue = deque([(beginWord, 1)])\n    visited = {beginWord}\n    \n    def is_one_letter_diff(w1: str, w2: str) -> bool:\n        diff_count = 0\n        for c1, c2 in zip(w1, w2):\n            if c1 != c2:\n                diff_count += 1\n                if diff_count > 1:\n                    return False\n        return diff_count == 1\n    \n    while queue:\n        word, level = queue.popleft()\n        \n        if word == endWord:\n            return level\n        \n        # Check every word in dictionary for one-letter difference\n        for candidate in word_set:\n            if candidate not in visited and is_one_letter_diff(word, candidate):\n                visited.add(candidate)\n                queue.append((candidate, level + 1))\n    \n    return 0",
+              "implemented": false,
+              "is_optimal": false
+            },
+            {
+              "name": "BFS with Wildcard Pattern Dictionary",
+              "time": "O(M² × N)",
+              "space": "O(M² × N)",
+              "pros": "Efficient neighbor discovery, standard BFS pattern, handles large dictionaries well",
+              "cons": "Requires preprocessing step to build pattern dictionary",
+              "code": "from collections import deque, defaultdict\n\ndef ladderLength(beginWord: str, endWord: str, wordList: list[str]) -> int:\n    if endWord not in wordList:\n        return 0\n    \n    if beginWord not in wordList:\n        wordList.append(beginWord)\n    \n    # Build pattern dictionary: \"h*t\" -> [\"hot\", \"hit\"]\n    patterns = defaultdict(list)\n    for word in wordList:\n        for i in range(len(word)):\n            pattern = word[:i] + \"*\" + word[i+1:]\n            patterns[pattern].append(word)\n    \n    # BFS with level tracking\n    queue = deque([(beginWord, 1)])\n    visited = {beginWord}\n    \n    while queue:\n        word, level = queue.popleft()\n        \n        # Generate all patterns for current word\n        for i in range(len(word)):\n            pattern = word[:i] + \"*\" + word[i+1:]\n            \n            # Check all neighbors matching this pattern\n            for neighbor in patterns[pattern]:\n                if neighbor == endWord:\n                    return level + 1\n                \n                if neighbor not in visited:\n                    visited.add(neighbor)\n                    queue.append((neighbor, level + 1))\n            \n            # Clear pattern to avoid revisiting\n            patterns[pattern] = []\n    \n    return 0",
+              "implemented": true,
+              "is_optimal": true
+            },
+            {
+              "name": "Bidirectional BFS",
+              "time": "O(M² × N)",
+              "space": "O(M² × N)",
+              "pros": "Faster in practice by meeting in the middle, reduces search space",
+              "cons": "More complex implementation, similar worst-case complexity",
+              "code": "from collections import defaultdict\n\ndef ladderLength(beginWord: str, endWord: str, wordList: list[str]) -> int:\n    if endWord not in wordList:\n        return 0\n    \n    if beginWord not in wordList:\n        wordList.append(beginWord)\n    \n    # Build pattern dictionary\n    patterns = defaultdict(list)\n    for word in wordList:\n        for i in range(len(word)):\n            pattern = word[:i] + \"*\" + word[i+1:]\n            patterns[pattern].append(word)\n    \n    # Two sets: search from both ends\n    begin_set = {beginWord}\n    end_set = {endWord}\n    visited = set()\n    level = 1\n    \n    while begin_set and end_set:\n        # Always expand the smaller set for efficiency\n        if len(begin_set) > len(end_set):\n            begin_set, end_set = end_set, begin_set\n        \n        next_level = set()\n        for word in begin_set:\n            for i in range(len(word)):\n                pattern = word[:i] + \"*\" + word[i+1:]\n                \n                for neighbor in patterns[pattern]:\n                    # Found intersection - paths meet!\n                    if neighbor in end_set:\n                        return level + 1\n                    \n                    if neighbor not in visited:\n                        visited.add(neighbor)\n                        next_level.add(neighbor)\n                \n                patterns[pattern] = []\n        \n        begin_set = next_level\n        level += 1\n    \n    return 0",
+              "implemented": false,
+              "is_optimal": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "code",
+        "order": 5,
+        "content": {
+          "language": "python",
+          "code": "from collections import deque, defaultdict\n\ndef ladderLength(beginWord: str, endWord: str, wordList: list[str]) -> int:\n    # If endWord not in dictionary, impossible\n    if endWord not in wordList:\n        return 0\n    \n    # Add beginWord to wordList if not already there\n    if beginWord not in wordList:\n        wordList.append(beginWord)\n    \n    # Build a mapping of patterns to words\n    # e.g., \"h*t\" -> [\"hot\", \"hit\"], \"*ot\" -> [\"hot\", \"dot\", \"lot\"]\n    patterns = defaultdict(list)\n    for word in wordList:\n        for i in range(len(word)):\n            pattern = word[:i] + \"*\" + word[i+1:]  # Replace each position with *\n            patterns[pattern].append(word)\n    \n    # BFS: queue stores (word, level/distance)\n    queue = deque([(beginWord, 1)])\n    visited = {beginWord}\n    \n    while queue:\n        word, level = queue.popleft()\n        \n        # Try all possible one-letter transformations\n        for i in range(len(word)):\n            pattern = word[:i] + \"*\" + word[i+1:]\n            \n            # Get all words matching this pattern\n            for neighbor in patterns[pattern]:\n                if neighbor == endWord:\n                    return level + 1  # Found it!\n                \n                if neighbor not in visited:\n                    visited.add(neighbor)\n                    queue.append((neighbor, level + 1))\n            \n            # Clear this pattern to avoid revisiting\n            patterns[pattern] = []\n    \n    return 0  # No path found",
+          "highlights": [
+            {"start": 16, "end": 17},
+            {"start": 32, "end": 33}
+          ]
+        }
+      },
+      {
+        "type": "complexity",
+        "order": 6,
+        "content": {
+          "time": "O(M² × N)",
+          "space": "O(M² × N)",
+          "explanation": "M = length of each word, N = number of words in wordList. For each of N words, we generate M patterns (one per character position), each pattern creation takes O(M) time. BFS visits each word once. Pattern dictionary stores O(M × N) patterns with O(N) words per pattern in worst case. Total: O(M² × N) for preprocessing and BFS."
+        }
+      },
+      {
+        "type": "interview_tip",
+        "order": 7,
+        "content": {
+          "text": "When I see 'shortest transformation' or 'minimum steps', I immediately think graph shortest path. Here, I'll model words as nodes with edges between words differing by one letter. Since all transformations cost the same, BFS guarantees the shortest path. The tricky part is efficiently finding neighbors - instead of comparing every word pair, I'll use a wildcard pattern approach: 'hit' generates patterns 'h*t', '*it', 'hi*', and any word matching these patterns is one transformation away. This reduces neighbor discovery from O(N) to O(M) per word."
+        }
+      },
+      {
+        "type": "example",
+        "order": 8,
+        "content": {
+          "input": "beginWord = \"hit\", endWord = \"cog\", wordList = [\"hot\",\"dot\",\"dog\",\"lot\",\"log\",\"cog\"]",
+          "output": "5",
+          "trace": [
+            {"description": "Preprocess: Build pattern map. 'hit' -> {h*t:[hit], *it:[hit], hi*:[hit]}, 'hot' -> {h*t:[hot], *ot:[hot,dot,lot], ho*:[hot]}, etc.", "state": {"patterns_sample": "h*t: [hit,hot], *ot: [hot,dot,lot]"}},
+            {"description": "Initialize BFS: queue = [(hit, 1)], visited = {hit}", "state": {"queue": ["hit"], "level": 1}},
+            {"description": "Process 'hit': Check patterns h*t, *it, hi*. Pattern h*t matches 'hot'", "state": {"current": "hit", "found_neighbor": "hot"}},
+            {"description": "Add 'hot' to queue: queue = [(hot, 2)], visited = {hit, hot}", "state": {"queue": ["hot"], "level": 2}},
+            {"description": "Process 'hot': Pattern *ot matches 'dot' and 'lot'", "state": {"current": "hot", "found_neighbors": "dot, lot"}},
+            {"description": "Add to queue: queue = [(dot, 3), (lot, 3)], visited = {hit, hot, dot, lot}", "state": {"queue": ["dot", "lot"], "level": 3}},
+            {"description": "Process 'dot': Pattern do* matches 'dog'", "state": {"current": "dot", "found_neighbor": "dog"}},
+            {"description": "Add to queue: queue = [(lot, 3), (dog, 4)]", "state": {"queue": ["lot", "dog"], "level": "3 and 4"}},
+            {"description": "Process 'lot': Pattern lo* matches 'log'", "state": {"current": "lot", "found_neighbor": "log"}},
+            {"description": "Process 'dog': Pattern *og matches 'log' (skip, visited) and 'cog'", "state": {"current": "dog", "found_neighbor": "cog"}},
+            {"description": "Found endWord 'cog'! Return level + 1 = 4 + 1 = 5", "state": {"result": 5}},
+            {"description": "Path: hit → hot → dot → dog → cog (5 words)", "state": {"path": "hit→hot→dot→dog→cog"}}
+          ]
+        }
+      }
+    ]
+  }
+}

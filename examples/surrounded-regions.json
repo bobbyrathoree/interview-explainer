@@ -1,0 +1,167 @@
+{
+  "problem": {
+    "id": "leetcode-130-surrounded-regions",
+    "title": "Surrounded Regions",
+    "source": "leetcode",
+    "source_number": "130",
+    "source_url": "https://leetcode.com/problems/surrounded-regions/",
+    "difficulty": "medium",
+    "raw_text": "Given an m x n matrix board containing 'X' and 'O', capture all regions that are surrounded by 'X'. A region is captured by flipping all 'O's into 'X's in that surrounded region. An 'O' is NOT surrounded if it's connected to an 'O' on the edge of the board.",
+    "tags": ["Array", "DFS", "BFS", "Matrix", "Union-Find", "Graph"]
+  },
+  "explanation": {
+    "blocks": [
+      {
+        "type": "prose",
+        "order": 1,
+        "content": {
+          "text": "We need to flip all 'O's that are completely surrounded by 'X's into 'X's. But there's a catch: any 'O' that's connected (horizontally or vertically) to an 'O' on the board's edge cannot be captured.\n\nAt first glance, you might think: find all regions of 'O's and check if each region touches the border. But checking every region's boundary is complex and error-prone."
+        }
+      },
+      {
+        "type": "insight",
+        "order": 2,
+        "content": {
+          "title": "Think Inverse: Find What CAN'T Be Captured First",
+          "text": "Instead of finding surrounded regions, find the UN-surrounded regions! Start from border 'O's and mark everything connected to them as safe. Then flip everything else. This inverts the problem from 'find all surrounded' to 'find all NOT surrounded', which is much easier."
+        }
+      },
+      {
+        "type": "pattern",
+        "order": 3,
+        "content": {
+          "name": "Border DFS/BFS (Inverse Marking)",
+          "description": "Start traversal from border cells, mark all reachable 'O's as safe. Everything not marked is surrounded. This pattern appears in many matrix problems: sometimes it's easier to identify what's NOT part of the answer."
+        }
+      },
+      {
+        "type": "comparison",
+        "order": 4,
+        "content": {
+          "approaches": [
+            {
+              "name": "Naive: Check Each Region's Boundary",
+              "time": "O((m*n)^2)",
+              "space": "O(m * n)",
+              "pros": "Direct approach matches problem statement",
+              "cons": "Extremely slow, lots of duplicate work, complex boundary checking",
+              "code": "def solve(board: list[list[str]]) -> None:\n    if not board or not board[0]:\n        return\n    \n    m, n = len(board), len(board[0])\n    visited = [[False] * n for _ in range(m)]\n    \n    def dfs_check_region(r: int, c: int, region: list) -> bool:\n        # Returns True if region touches border\n        if r < 0 or r >= m or c < 0 or c >= n:\n            return True  # Out of bounds means touches border\n        if board[r][c] != 'O' or (r, c) in [(x, y) for x, y in region]:\n            return False\n        \n        region.append((r, c))\n        \n        # Check if on border\n        if r == 0 or r == m - 1 or c == 0 or c == n - 1:\n            return True\n        \n        # Check all 4 directions\n        touches_border = (\n            dfs_check_region(r + 1, c, region) or\n            dfs_check_region(r - 1, c, region) or\n            dfs_check_region(r, c + 1, region) or\n            dfs_check_region(r, c - 1, region)\n        )\n        return touches_border\n    \n    # Find all regions and check each one\n    for r in range(m):\n        for c in range(n):\n            if board[r][c] == 'O' and not visited[r][c]:\n                region = []\n                touches_border = dfs_check_region(r, c, region)\n                \n                # Mark region as visited\n                for x, y in region:\n                    visited[x][y] = True\n                \n                # Flip if doesn't touch border\n                if not touches_border:\n                    for x, y in region:\n                        board[x][y] = 'X'",
+              "implemented": false,
+              "is_optimal": false
+            },
+            {
+              "name": "DFS from Border (Optimal)",
+              "time": "O(m * n)",
+              "space": "O(m * n)",
+              "pros": "Clean recursive code, easy to understand and implement",
+              "cons": "Recursion stack can overflow on very large boards with many connected O's",
+              "code": "def solve(board: list[list[str]]) -> None:\n    if not board or not board[0]:\n        return\n    \n    m, n = len(board), len(board[0])\n    \n    def dfs(r: int, c: int) -> None:\n        # Mark border-connected 'O's as temporary 'T' (safe)\n        if r < 0 or r >= m or c < 0 or c >= n or board[r][c] != 'O':\n            return\n        \n        board[r][c] = 'T'  # Mark as safe\n        \n        # Explore 4 directions\n        dfs(r + 1, c)\n        dfs(r - 1, c)\n        dfs(r, c + 1)\n        dfs(r, c - 1)\n    \n    # Step 1: Mark all border-connected 'O's as 'T'\n    for r in range(m):\n        if board[r][0] == 'O':\n            dfs(r, 0)\n        if board[r][n-1] == 'O':\n            dfs(r, n-1)\n    \n    for c in range(n):\n        if board[0][c] == 'O':\n            dfs(0, c)\n        if board[m-1][c] == 'O':\n            dfs(m-1, c)\n    \n    # Step 2: Flip remaining 'O's to 'X', restore 'T's to 'O'\n    for r in range(m):\n        for c in range(n):\n            if board[r][c] == 'O':\n                board[r][c] = 'X'\n            elif board[r][c] == 'T':\n                board[r][c] = 'O'",
+              "implemented": true,
+              "is_optimal": true
+            },
+            {
+              "name": "BFS from Border (Optimal)",
+              "time": "O(m * n)",
+              "space": "O(m * n)",
+              "pros": "Iterative solution, no stack overflow risk, handles very large boards",
+              "cons": "Slightly more code with explicit queue management",
+              "code": "from collections import deque\n\ndef solve(board: list[list[str]]) -> None:\n    if not board or not board[0]:\n        return\n    \n    m, n = len(board), len(board[0])\n    queue = deque()\n    \n    # Step 1: Add all border 'O's to queue\n    for r in range(m):\n        if board[r][0] == 'O':\n            queue.append((r, 0))\n            board[r][0] = 'T'\n        if board[r][n-1] == 'O':\n            queue.append((r, n-1))\n            board[r][n-1] = 'T'\n    \n    for c in range(n):\n        if board[0][c] == 'O':\n            queue.append((0, c))\n            board[0][c] = 'T'\n        if board[m-1][c] == 'O':\n            queue.append((m-1, c))\n            board[m-1][c] = 'T'\n    \n    # Step 2: BFS to mark all connected 'O's as 'T'\n    directions = [(1, 0), (-1, 0), (0, 1), (0, -1)]\n    while queue:\n        r, c = queue.popleft()\n        \n        for dr, dc in directions:\n            nr, nc = r + dr, c + dc\n            if 0 <= nr < m and 0 <= nc < n and board[nr][nc] == 'O':\n                board[nr][nc] = 'T'\n                queue.append((nr, nc))\n    \n    # Step 3: Flip remaining 'O's to 'X', restore 'T's to 'O'\n    for r in range(m):\n        for c in range(n):\n            if board[r][c] == 'O':\n                board[r][c] = 'X'\n            elif board[r][c] == 'T':\n                board[r][c] = 'O'",
+              "implemented": false,
+              "is_optimal": true
+            },
+            {
+              "name": "Union-Find",
+              "time": "O(m * n * α(m*n))",
+              "space": "O(m * n)",
+              "pros": "Elegant handling of connected components, useful pattern to know",
+              "cons": "Overkill for this problem, more complex implementation, slightly slower",
+              "code": "class UnionFind:\n    def __init__(self, size: int):\n        self.parent = list(range(size))\n        self.rank = [0] * size\n    \n    def find(self, x: int) -> int:\n        if self.parent[x] != x:\n            self.parent[x] = self.find(self.parent[x])\n        return self.parent[x]\n    \n    def union(self, x: int, y: int) -> None:\n        root_x, root_y = self.find(x), self.find(y)\n        if root_x != root_y:\n            if self.rank[root_x] < self.rank[root_y]:\n                self.parent[root_x] = root_y\n            elif self.rank[root_x] > self.rank[root_y]:\n                self.parent[root_y] = root_x\n            else:\n                self.parent[root_y] = root_x\n                self.rank[root_x] += 1\n\ndef solve(board: list[list[str]]) -> None:\n    if not board or not board[0]:\n        return\n    \n    m, n = len(board), len(board[0])\n    uf = UnionFind(m * n + 1)\n    dummy = m * n  # Dummy node for border-connected regions\n    \n    # Union all border 'O's with dummy node\n    for r in range(m):\n        for c in range(n):\n            if board[r][c] == 'O':\n                idx = r * n + c\n                \n                # If on border, union with dummy\n                if r == 0 or r == m - 1 or c == 0 or c == n - 1:\n                    uf.union(idx, dummy)\n                \n                # Union with adjacent 'O's\n                if r > 0 and board[r-1][c] == 'O':\n                    uf.union(idx, (r-1) * n + c)\n                if c > 0 and board[r][c-1] == 'O':\n                    uf.union(idx, r * n + (c-1))\n    \n    # Flip 'O's not connected to border (not in dummy's component)\n    for r in range(m):\n        for c in range(n):\n            if board[r][c] == 'O':\n                if uf.find(r * n + c) != uf.find(dummy):\n                    board[r][c] = 'X'",
+              "implemented": false,
+              "is_optimal": false
+            }
+          ]
+        }
+      },
+      {
+        "type": "code",
+        "order": 5,
+        "content": {
+          "language": "python",
+          "code": "def solve(board: list[list[str]]) -> None:\n    \"\"\"\n    Do not return anything, modify board in-place instead.\n    \"\"\"\n    if not board or not board[0]:\n        return\n    \n    m, n = len(board), len(board[0])\n    \n    def dfs(r: int, c: int) -> None:\n        # Mark border-connected 'O's as temporary 'T' (safe)\n        if r < 0 or r >= m or c < 0 or c >= n or board[r][c] != 'O':\n            return\n        \n        board[r][c] = 'T'  # Mark as safe\n        \n        # Explore 4 directions\n        dfs(r + 1, c)\n        dfs(r - 1, c)\n        dfs(r, c + 1)\n        dfs(r, c - 1)\n    \n    # Step 1: Mark all border-connected 'O's as 'T' (temporary/safe)\n    # Check first and last column\n    for r in range(m):\n        if board[r][0] == 'O':\n            dfs(r, 0)\n        if board[r][n-1] == 'O':\n            dfs(r, n-1)\n    \n    # Check first and last row\n    for c in range(n):\n        if board[0][c] == 'O':\n            dfs(0, c)\n        if board[m-1][c] == 'O':\n            dfs(m-1, c)\n    \n    # Step 2: Flip all remaining 'O's to 'X' (surrounded)\n    #         and restore 'T's back to 'O' (safe)\n    for r in range(m):\n        for c in range(n):\n            if board[r][c] == 'O':\n                board[r][c] = 'X'  # Surrounded, flip it\n            elif board[r][c] == 'T':\n                board[r][c] = 'O'  # Safe, restore it",
+          "highlights": [
+            {"start": 15, "end": 15},
+            {"start": 42, "end": 44}
+          ]
+        }
+      },
+      {
+        "type": "complexity",
+        "order": 6,
+        "content": {
+          "time": "O(m * n)",
+          "space": "O(m * n)",
+          "explanation": "We visit each cell at most once during DFS (O(m*n)). Space is O(m*n) for the recursion stack in worst case (imagine a board full of 'O's). We also do a final pass to flip cells (O(m*n)). BFS would have similar complexity with queue space instead of stack."
+        }
+      },
+      {
+        "type": "interview_tip",
+        "order": 7,
+        "content": {
+          "text": "I notice this problem asks us to find surrounded regions, which sounds complex. But there's a key insight: it's easier to find what's NOT surrounded. Any 'O' connected to the border cannot be captured. So I'll use DFS from all border 'O's to mark the safe regions, then flip everything else. This inverse thinking simplifies the problem significantly - we only need one traversal from the borders instead of checking every region."
+        }
+      },
+      {
+        "type": "example",
+        "order": 8,
+        "content": {
+          "input": "board = [[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"O\",\"O\",\"X\"],[\"X\",\"X\",\"O\",\"X\"],[\"X\",\"O\",\"X\",\"X\"]]",
+          "output": "[[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"X\",\"X\",\"X\"],[\"X\",\"O\",\"X\",\"X\"]]",
+          "trace": [
+            {
+              "description": "Initial board state",
+              "state": {
+                "board": "X X X X\nX O O X\nX X O X\nX O X X"
+              }
+            },
+            {
+              "description": "Check borders for 'O': Found 'O' at position (3,1)",
+              "state": {
+                "border_Os": ["(3,1)"]
+              }
+            },
+            {
+              "description": "DFS from (3,1): mark it as 'T' (safe)",
+              "state": {
+                "board": "X X X X\nX O O X\nX X O X\nX T X X",
+                "marked": ["(3,1)"]
+              }
+            },
+            {
+              "description": "DFS explores neighbors of (3,1) but none are 'O', so DFS stops",
+              "state": {
+                "marked": ["(3,1)"]
+              }
+            },
+            {
+              "description": "No other border 'O's found. Now flip phase begins",
+              "state": {}
+            },
+            {
+              "description": "Flip all remaining 'O's to 'X' (surrounded regions at (1,1), (1,2), (2,2))",
+              "state": {
+                "board": "X X X X\nX X X X\nX X X X\nX T X X",
+                "flipped": ["(1,1)", "(1,2)", "(2,2)"]
+              }
+            },
+            {
+              "description": "Restore 'T' back to 'O' (safe region at (3,1))",
+              "state": {
+                "board": "X X X X\nX X X X\nX X X X\nX O X X"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

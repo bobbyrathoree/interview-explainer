@@ -1,0 +1,159 @@
+{
+  "problem": {
+    "id": "leetcode-148-sort-list",
+    "title": "Sort List",
+    "source": "leetcode",
+    "source_number": "148",
+    "source_url": "https://leetcode.com/problems/sort-list/",
+    "difficulty": "medium",
+    "raw_text": "Given the head of a linked list, return the list after sorting it in ascending order.\n\nFollow up: Can you sort the linked list in O(n log n) time and O(1) memory (i.e. constant space)?",
+    "tags": ["Linked List", "Divide and Conquer", "Merge Sort", "Two Pointers", "Sorting"]
+  },
+  "explanation": {
+    "blocks": [
+      {
+        "type": "prose",
+        "order": 1,
+        "content": {
+          "text": "We need to sort a linked list in ascending order. The challenge is that linked lists don't support random access - we can't jump to the middle element in O(1) like we can with arrays. The follow-up asks for O(n log n) time and O(1) space, which rules out converting to an array and back."
+        }
+      },
+      {
+        "type": "insight",
+        "order": 2,
+        "content": {
+          "title": "Merge Sort is Perfect for Linked Lists!",
+          "text": "Merge sort is ideal because: (1) We can find the middle using slow/fast pointers in O(n), (2) Merging two sorted lists is O(1) space - just pointer manipulation, (3) No random access needed - we only traverse forward. Quick sort would struggle because partitioning requires random access, and heap sort needs array indexing."
+        }
+      },
+      {
+        "type": "pattern",
+        "order": 3,
+        "content": {
+          "name": "Merge Sort on Linked List",
+          "description": "Divide and conquer algorithm that recursively splits the list in half (using slow/fast pointers to find middle), sorts each half, then merges them back together. The merge operation is naturally efficient for linked lists since it only requires pointer reassignment."
+        }
+      },
+      {
+        "type": "comparison",
+        "order": 4,
+        "content": {
+          "approaches": [
+            {
+              "name": "Convert to Array and Sort",
+              "time": "O(n log n)",
+              "space": "O(n)",
+              "pros": "Simple to implement, uses built-in sort",
+              "cons": "Uses O(n) extra space, violates follow-up requirement",
+              "code": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef sortList(head: ListNode | None) -> ListNode | None:\n    if not head:\n        return None\n    \n    # Convert linked list to array\n    arr = []\n    curr = head\n    while curr:\n        arr.append(curr.val)\n        curr = curr.next\n    \n    # Sort the array\n    arr.sort()\n    \n    # Rebuild linked list from sorted array\n    dummy = ListNode(0)\n    curr = dummy\n    for val in arr:\n        curr.next = ListNode(val)\n        curr = curr.next\n    \n    return dummy.next",
+              "implemented": false,
+              "is_optimal": false
+            },
+            {
+              "name": "Merge Sort (Top-Down Recursive)",
+              "time": "O(n log n)",
+              "space": "O(log n)",
+              "pros": "Clean recursive implementation, optimal time complexity",
+              "cons": "Uses O(log n) stack space for recursion",
+              "code": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef sortList(head: ListNode | None) -> ListNode | None:\n    # Base case: empty list or single node\n    if not head or not head.next:\n        return head\n    \n    # Split the list into two halves using slow/fast pointers\n    slow, fast = head, head.next\n    while fast and fast.next:\n        slow = slow.next\n        fast = fast.next.next\n    \n    # Split at the middle\n    mid = slow.next\n    slow.next = None  # Break the link\n    \n    # Recursively sort both halves\n    left = sortList(head)\n    right = sortList(mid)\n    \n    # Merge the sorted halves\n    return merge(left, right)\n\ndef merge(l1: ListNode | None, l2: ListNode | None) -> ListNode | None:\n    \"\"\"Merge two sorted linked lists into one sorted list\"\"\"\n    dummy = ListNode(0)\n    current = dummy\n    \n    # Compare and link nodes from both lists\n    while l1 and l2:\n        if l1.val <= l2.val:\n            current.next = l1\n            l1 = l1.next\n        else:\n            current.next = l2\n            l2 = l2.next\n        current = current.next\n    \n    # Attach remaining nodes\n    current.next = l1 if l1 else l2\n    \n    return dummy.next",
+              "implemented": true,
+              "is_optimal": true
+            },
+            {
+              "name": "Merge Sort (Bottom-Up Iterative)",
+              "time": "O(n log n)",
+              "space": "O(1)",
+              "pros": "True O(1) space complexity, no recursion stack",
+              "cons": "More complex implementation, harder to understand",
+              "code": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef sortList(head: ListNode | None) -> ListNode | None:\n    if not head or not head.next:\n        return head\n    \n    # Get the length of the list\n    length = 0\n    curr = head\n    while curr:\n        length += 1\n        curr = curr.next\n    \n    dummy = ListNode(0)\n    dummy.next = head\n    size = 1\n    \n    # Merge sublists of size 1, 2, 4, 8, ...\n    while size < length:\n        curr = dummy.next\n        tail = dummy\n        \n        while curr:\n            left = curr\n            right = split(left, size)\n            curr = split(right, size)\n            tail = merge_bottom_up(left, right, tail)\n        \n        size *= 2\n    \n    return dummy.next\n\ndef split(head: ListNode | None, size: int) -> ListNode | None:\n    \"\"\"Split off first 'size' nodes and return the rest\"\"\"\n    for i in range(size - 1):\n        if not head:\n            break\n        head = head.next\n    \n    if not head:\n        return None\n    \n    next_part = head.next\n    head.next = None\n    return next_part\n\ndef merge_bottom_up(l1: ListNode | None, l2: ListNode | None, tail: ListNode) -> ListNode:\n    \"\"\"Merge two lists and attach to tail, return new tail\"\"\"\n    curr = tail\n    \n    while l1 and l2:\n        if l1.val <= l2.val:\n            curr.next = l1\n            l1 = l1.next\n        else:\n            curr.next = l2\n            l2 = l2.next\n        curr = curr.next\n    \n    curr.next = l1 if l1 else l2\n    \n    # Move to the end of merged list\n    while curr.next:\n        curr = curr.next\n    \n    return curr",
+              "implemented": false,
+              "is_optimal": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "code",
+        "order": 5,
+        "content": {
+          "language": "python",
+          "code": "class ListNode:\n    def __init__(self, val=0, next=None):\n        self.val = val\n        self.next = next\n\ndef sortList(head: ListNode | None) -> ListNode | None:\n    # Base case: empty list or single node\n    if not head or not head.next:\n        return head\n    \n    # Split the list into two halves using slow/fast pointers\n    slow, fast = head, head.next\n    while fast and fast.next:\n        slow = slow.next\n        fast = fast.next.next\n    \n    # Split at the middle\n    mid = slow.next\n    slow.next = None  # Break the link\n    \n    # Recursively sort both halves\n    left = sortList(head)\n    right = sortList(mid)\n    \n    # Merge the sorted halves\n    return merge(left, right)\n\ndef merge(l1: ListNode | None, l2: ListNode | None) -> ListNode | None:\n    \"\"\"Merge two sorted linked lists into one sorted list\"\"\"\n    dummy = ListNode(0)\n    current = dummy\n    \n    # Compare and link nodes from both lists\n    while l1 and l2:\n        if l1.val <= l2.val:\n            current.next = l1\n            l1 = l1.next\n        else:\n            current.next = l2\n            l2 = l2.next\n        current = current.next\n    \n    # Attach remaining nodes\n    current.next = l1 if l1 else l2\n    \n    return dummy.next",
+          "highlights": [
+            {"start": 12, "end": 16},
+            {"start": 36, "end": 42}
+          ]
+        }
+      },
+      {
+        "type": "complexity",
+        "order": 6,
+        "content": {
+          "time": "O(n log n)",
+          "space": "O(log n)",
+          "explanation": "Time: We split the list log n times (each split divides the problem in half), and merging at each level takes O(n) total. Space: O(log n) for the recursion stack depth. Note: To achieve true O(1) space, we'd need bottom-up merge sort which is more complex but eliminates recursion."
+        }
+      },
+      {
+        "type": "interview_tip",
+        "order": 7,
+        "content": {
+          "text": "Start by saying: 'Since we need O(n log n) time, I'm thinking merge sort. It's perfect for linked lists because finding the middle is just slow/fast pointers, and merging is O(1) space - just pointer manipulation. I'll recursively split the list in half, sort each half, then merge them back together.' Mention the key detail: 'I'm starting fast at head.next to ensure even splits - otherwise on a 2-node list, we'd have infinite recursion.' If they ask about O(1) space, say you could implement bottom-up merge sort for true O(1) space if needed."
+        }
+      },
+      {
+        "type": "example",
+        "order": 8,
+        "content": {
+          "input": "head = [4,2,1,3]",
+          "output": "[1,2,3,4]",
+          "trace": [
+            {
+              "description": "Initial list: 4 → 2 → 1 → 3",
+              "state": {"list": "4 → 2 → 1 → 3"}
+            },
+            {
+              "description": "Find middle using slow/fast pointers. Slow ends at 2, fast at None. Split into: [4,2] and [1,3]",
+              "state": {"left": "4 → 2", "right": "1 → 3"}
+            },
+            {
+              "description": "Recursively split [4,2]: Find middle at 4. Split into [4] and [2]",
+              "state": {"left": "4", "right": "2"}
+            },
+            {
+              "description": "Base case reached. Merge [4] and [2] → [2,4]",
+              "state": {"merged": "2 → 4"}
+            },
+            {
+              "description": "Recursively split [1,3]: Find middle at 1. Split into [1] and [3]",
+              "state": {"left": "1", "right": "3"}
+            },
+            {
+              "description": "Base case reached. Merge [1] and [3] → [1,3]",
+              "state": {"merged": "1 → 3"}
+            },
+            {
+              "description": "Now merge [2,4] and [1,3]: Compare 2 vs 1 → take 1",
+              "state": {"result": "1", "remaining_l": "2 → 4", "remaining_r": "3"}
+            },
+            {
+              "description": "Compare 2 vs 3 → take 2",
+              "state": {"result": "1 → 2", "remaining_l": "4", "remaining_r": "3"}
+            },
+            {
+              "description": "Compare 4 vs 3 → take 3",
+              "state": {"result": "1 → 2 → 3", "remaining_l": "4", "remaining_r": "None"}
+            },
+            {
+              "description": "Append remaining: 4",
+              "state": {"result": "1 → 2 → 3 → 4"}
+            },
+            {
+              "description": "Final sorted list: [1,2,3,4]",
+              "state": {"final": "1 → 2 → 3 → 4"}
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -29,7 +29,6 @@ export function VisualizationBlock({
 }: VisualizationBlockProps) {
   const [currentStep, setCurrentStep] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
-  const [speed, setSpeed] = useState(1)
 
   // Stop playing when reaching the end
   useEffect(() => {
@@ -72,10 +71,6 @@ export function VisualizationBlock({
 
   const handlePlayPause = () => {
     setIsPlaying((prev) => !prev)
-  }
-
-  const handleSpeedChange = (newSpeed: number) => {
-    setSpeed(newSpeed)
   }
 
   // For non-array visualizations, show a "Coming soon" message
@@ -152,10 +147,8 @@ export function VisualizationBlock({
             currentStep={currentStep}
             totalSteps={steps.length}
             isPlaying={isPlaying}
-            speed={speed}
             onStepChange={handleStepChange}
             onPlayPause={handlePlayPause}
-            onSpeedChange={handleSpeedChange}
           />
         </div>
       </div>

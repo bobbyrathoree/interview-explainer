@@ -16,36 +16,31 @@ interface VizPlayerProps {
   currentStep: number
   totalSteps: number
   isPlaying: boolean
-  speed: number
   onStepChange: (step: number) => void
   onPlayPause: () => void
-  onSpeedChange: (speed: number) => void
 }
 
-const SPEEDS = [0.5, 1, 2]
+const PLAY_INTERVAL = 1200 // ms per step - comfortable viewing pace
 
 export function VizPlayer({
   currentStep,
   totalSteps,
   isPlaying,
-  speed,
   onStepChange,
   onPlayPause,
-  onSpeedChange,
 }: VizPlayerProps) {
   const intervalRef = useRef<NodeJS.Timeout | null>(null)
 
   // Auto-advance when playing
   useEffect(() => {
     if (isPlaying) {
-      const interval = 1000 / speed
       intervalRef.current = setInterval(() => {
         if (currentStep >= totalSteps - 1) {
           onPlayPause() // Stop when reaching the end
         } else {
           onStepChange(currentStep + 1)
         }
-      }, interval)
+      }, PLAY_INTERVAL)
     }
 
     return () => {
@@ -53,7 +48,7 @@ export function VizPlayer({
         clearInterval(intervalRef.current)
       }
     }
-  }, [isPlaying, speed, totalSteps, currentStep, onStepChange, onPlayPause])
+  }, [isPlaying, totalSteps, currentStep, onStepChange, onPlayPause])
 
   const handleFirst = () => onStepChange(0)
   const handlePrev = () => onStepChange(Math.max(0, currentStep - 1))
@@ -81,81 +76,56 @@ export function VizPlayer({
       </div>
 
       {/* Controls */}
-      <div className="flex items-center justify-between gap-4">
-        {/* Playback buttons */}
-        <div className="flex items-center gap-1">
-          <PlayerButton
-            onClick={handleFirst}
-            disabled={isFirst}
-            tooltip="First step"
-            aria-label="Go to first step"
-          >
-            <SkipBack className="w-4 h-4" />
-          </PlayerButton>
+      <div className="flex items-center gap-1">
+        <PlayerButton
+          onClick={handleFirst}
+          disabled={isFirst}
+          tooltip="First step"
+          aria-label="Go to first step"
+        >
+          <SkipBack className="w-4 h-4" />
+        </PlayerButton>
 
-          <PlayerButton
-            onClick={handlePrev}
-            disabled={isFirst}
-            tooltip="Previous step"
-            aria-label="Go to previous step"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </PlayerButton>
+        <PlayerButton
+          onClick={handlePrev}
+          disabled={isFirst}
+          tooltip="Previous step"
+          aria-label="Go to previous step"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </PlayerButton>
 
-          <PlayerButton
-            onClick={onPlayPause}
-            disabled={false}
-            tooltip={isPlaying ? 'Pause' : 'Play'}
-            aria-label={isPlaying ? 'Pause' : 'Play'}
-            highlight
-          >
-            {isPlaying ? (
-              <Pause className="w-4 h-4" />
-            ) : (
-              <Play className="w-4 h-4 ml-0.5" />
-            )}
-          </PlayerButton>
+        <PlayerButton
+          onClick={onPlayPause}
+          disabled={false}
+          tooltip={isPlaying ? 'Pause' : 'Play'}
+          aria-label={isPlaying ? 'Pause' : 'Play'}
+          highlight
+        >
+          {isPlaying ? (
+            <Pause className="w-4 h-4" />
+          ) : (
+            <Play className="w-4 h-4 ml-0.5" />
+          )}
+        </PlayerButton>
 
-          <PlayerButton
-            onClick={handleNext}
-            disabled={isLast}
-            tooltip="Next step"
-            aria-label="Go to next step"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </PlayerButton>
+        <PlayerButton
+          onClick={handleNext}
+          disabled={isLast}
+          tooltip="Next step"
+          aria-label="Go to next step"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </PlayerButton>
 
-          <PlayerButton
-            onClick={handleLast}
-            disabled={isLast}
-            tooltip="Last step"
-            aria-label="Go to last step"
-          >
-            <SkipForward className="w-4 h-4" />
-          </PlayerButton>
-        </div>
-
-        {/* Speed control */}
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-text-muted">Speed:</span>
-          <div className="flex gap-1">
-            {SPEEDS.map((s) => (
-              <button
-                key={s}
-                onClick={() => onSpeedChange(s)}
-                className={cn(
-                  'px-2 py-1 rounded text-xs font-mono transition-all',
-                  speed === s
-                    ? 'bg-accent-insight text-bg-primary font-semibold'
-                    : 'bg-bg-tertiary text-text-secondary hover:bg-bg-tertiary/70 hover:text-text-primary'
-                )}
-                aria-label={`Set speed to ${s}x`}
-              >
-                {s}x
-              </button>
-            ))}
-          </div>
-        </div>
+        <PlayerButton
+          onClick={handleLast}
+          disabled={isLast}
+          tooltip="Last step"
+          aria-label="Go to last step"
+        >
+          <SkipForward className="w-4 h-4" />
+        </PlayerButton>
       </div>
     </div>
   )

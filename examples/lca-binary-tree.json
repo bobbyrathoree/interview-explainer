@@ -1,0 +1,122 @@
+{
+  "problem": {
+    "id": "leetcode-236-lowest-common-ancestor-of-a-binary-tree",
+    "title": "Lowest Common Ancestor of a Binary Tree",
+    "source": "leetcode",
+    "source_number": "236",
+    "source_url": "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/",
+    "difficulty": "medium",
+    "raw_text": "Given a binary tree, find the lowest common ancestor (LCA) of two given nodes in the tree. According to the definition of LCA on Wikipedia: The lowest common ancestor is defined between two nodes p and q as the lowest node in T that has both p and q as descendants (where we allow a node to be a descendant of itself).",
+    "tags": ["Binary Tree", "DFS", "Recursion", "Tree Traversal", "Divide and Conquer"]
+  },
+  "explanation": {
+    "blocks": [
+      {
+        "type": "prose",
+        "order": 1,
+        "content": {
+          "text": "We need to find the lowest common ancestor (LCA) of two nodes p and q in a binary tree. The LCA is the deepest node that has both p and q as descendants. Importantly, a node can be a descendant of itself.\n\nThink about what this means: we're searching down the tree for both p and q. The first node where we find that one target is in the left subtree and the other is in the right subtree (or the node itself is one of the targets) - that's our answer!"
+        }
+      },
+      {
+        "type": "insight",
+        "order": 2,
+        "content": {
+          "title": "The Recursive Divide-and-Conquer Insight",
+          "text": "At each node, we ask: 'Do my left and right subtrees contain p or q?' If the left subtree contains one target and the right subtree contains the other, then I (the current node) am the LCA! If both targets are in one subtree, then the LCA must be deeper in that subtree. If a node is itself p or q, we return it immediately - it might be the LCA if the other target is in its subtree."
+        }
+      },
+      {
+        "type": "pattern",
+        "order": 3,
+        "content": {
+          "name": "Post-Order DFS with Bottom-Up Information Gathering",
+          "description": "This is a classic divide-and-conquer tree pattern. We recursively search both subtrees first (post-order), then use their results to make a decision at the current node. Each recursive call returns information upward: 'I found one of the targets' or 'I found nothing'. The parent uses these signals to determine the LCA."
+        }
+      },
+      {
+        "type": "comparison",
+        "order": 4,
+        "content": {
+          "approaches": [
+            {
+              "name": "Path Storage (Find paths to both nodes)",
+              "time": "O(N)",
+              "space": "O(N)",
+              "pros": "Easy to understand - just compare two paths like comparing addresses",
+              "cons": "Two passes through tree, more space, more code to write",
+              "code": "class TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\ndef lowestCommonAncestor(root: TreeNode, p: TreeNode, q: TreeNode) -> TreeNode:\n    def find_path(node: TreeNode, target: TreeNode, path: list[TreeNode]) -> bool:\n        if not node:\n            return False\n        path.append(node)\n        if node == target:\n            return True\n        if find_path(node.left, target, path) or find_path(node.right, target, path):\n            return True\n        path.pop()\n        return False\n    \n    path_p = []\n    path_q = []\n    find_path(root, p, path_p)\n    find_path(root, q, path_q)\n    \n    lca = None\n    for i in range(min(len(path_p), len(path_q))):\n        if path_p[i] == path_q[i]:\n            lca = path_p[i]\n        else:\n            break\n    return lca",
+              "implemented": false,
+              "is_optimal": false
+            },
+            {
+              "name": "Parent Pointers with Set",
+              "time": "O(N)",
+              "space": "O(N)",
+              "pros": "Intuitive - trace back from both nodes like finding common friend",
+              "cons": "Requires extra pass to build parent map, uses more space",
+              "code": "class TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\ndef lowestCommonAncestor(root: TreeNode, p: TreeNode, q: TreeNode) -> TreeNode:\n    parent = {}\n    stack = [root]\n    parent[root] = None\n    \n    while p not in parent or q not in parent:\n        node = stack.pop()\n        if node.left:\n            parent[node.left] = node\n            stack.append(node.left)\n        if node.right:\n            parent[node.right] = node\n            stack.append(node.right)\n    \n    ancestors = set()\n    while p:\n        ancestors.add(p)\n        p = parent[p]\n    \n    while q not in ancestors:\n        q = parent[q]\n    return q",
+              "implemented": false,
+              "is_optimal": false
+            },
+            {
+              "name": "Recursive DFS (Bottom-Up)",
+              "time": "O(N)",
+              "space": "O(H)",
+              "pros": "Elegant single-pass solution, minimal space (just recursion stack)",
+              "cons": "Requires understanding recursion and信号propagation",
+              "code": "class TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\ndef lowestCommonAncestor(root: TreeNode, p: TreeNode, q: TreeNode) -> TreeNode:\n    if not root:\n        return None\n    \n    if root == p or root == q:\n        return root\n    \n    left = lowestCommonAncestor(root.left, p, q)\n    right = lowestCommonAncestor(root.right, p, q)\n    \n    if left and right:\n        return root\n    \n    return left if left else right",
+              "implemented": true,
+              "is_optimal": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "code",
+        "order": 5,
+        "content": {
+          "language": "python",
+          "code": "class TreeNode:\n    def __init__(self, val=0, left=None, right=None):\n        self.val = val\n        self.left = left\n        self.right = right\n\ndef lowestCommonAncestor(root: TreeNode, p: TreeNode, q: TreeNode) -> TreeNode:\n    # Base case: if we reach None, return None\n    if not root:\n        return None\n    \n    # If current node is p or q, return it immediately\n    # This works because: if it's LCA, we'll find the other in subtree\n    # If it's not LCA, the actual LCA will catch both signals\n    if root == p or root == q:\n        return root\n    \n    # Recursively search in left and right subtrees\n    left = lowestCommonAncestor(root.left, p, q)\n    right = lowestCommonAncestor(root.right, p, q)\n    \n    # Case 1: Both subtrees return non-None → current node is LCA!\n    # (p is in one subtree, q is in the other)\n    if left and right:\n        return root\n    \n    # Case 2: Only one subtree has results → LCA is deeper, return it\n    # (both p and q are in the same subtree)\n    return left if left else right",
+          "highlights": [
+            {"start": 15, "end": 16},
+            {"start": 24, "end": 25}
+          ]
+        }
+      },
+      {
+        "type": "complexity",
+        "order": 6,
+        "content": {
+          "time": "O(N)",
+          "space": "O(H)",
+          "explanation": "N = number of nodes in the tree, H = height of the tree. We visit each node at most once in a DFS traversal, giving O(N) time. Space complexity is O(H) for the recursion stack - in the worst case (skewed tree) this is O(N), but for a balanced tree it's O(log N)."
+        }
+      },
+      {
+        "type": "interview_tip",
+        "order": 7,
+        "content": {
+          "text": "I recognize this as a divide-and-conquer tree problem. The key insight is that at each node, I can ask my left and right subtrees: 'Do you contain p or q?' If I get positive signals from both sides, then I'm the lowest common ancestor. If only one side has results, the LCA must be deeper in that subtree, so I propagate that result upward. I'll use post-order DFS to gather information from children before making decisions at each node. The base case is when I find p or q - I return it immediately since it could be the LCA if the other target is in its subtree."
+        }
+      },
+      {
+        "type": "example",
+        "order": 8,
+        "content": {
+          "input": "root = [3,5,1,6,2,0,8,null,null,7,4], p = 5, q = 1",
+          "output": "3",
+          "trace": [
+            {"description": "Start DFS at root (3). Not p or q, so recurse.", "state": {"current": 3}},
+            {"description": "Recurse left to node (5). This IS p, return 5 immediately!", "state": {"current": 5, "found": "p"}},
+            {"description": "Back at node (3), left subtree returned 5 (found p).", "state": {"left_result": 5}},
+            {"description": "Recurse right to node (1). This IS q, return 1 immediately!", "state": {"current": 1, "found": "q"}},
+            {"description": "Back at node (3), right subtree returned 1 (found q).", "state": {"left_result": 5, "right_result": 1}},
+            {"description": "Both left AND right returned non-None! Node 3 is the LCA.", "state": {"lca": 3}},
+            {"description": "Return node 3 as the answer.", "state": {"answer": 3}}
+          ]
+        }
+      }
+    ]
+  }
+}

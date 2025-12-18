@@ -56,16 +56,17 @@ type Explanation struct {
 type BlockType string
 
 const (
-	BlockTypeProse        BlockType = "prose"
-	BlockTypeCode         BlockType = "code"
-	BlockTypeInsight      BlockType = "insight"
-	BlockTypeComplexity   BlockType = "complexity"
-	BlockTypeExample      BlockType = "example"
-	BlockTypePattern      BlockType = "pattern"
-	BlockTypeInterviewTip BlockType = "interview_tip"
-	BlockTypeComparison   BlockType = "comparison"
-	BlockTypeVisualization BlockType = "visualization"
-	BlockTypeStep         BlockType = "step"
+	BlockTypeProblemStatement BlockType = "problem_statement"
+	BlockTypeProse            BlockType = "prose"
+	BlockTypeCode             BlockType = "code"
+	BlockTypeInsight          BlockType = "insight"
+	BlockTypeComplexity       BlockType = "complexity"
+	BlockTypeExample          BlockType = "example"
+	BlockTypePattern          BlockType = "pattern"
+	BlockTypeInterviewTip     BlockType = "interview_tip"
+	BlockTypeComparison       BlockType = "comparison"
+	BlockTypeVisualization    BlockType = "visualization"
+	BlockTypeStep             BlockType = "step"
 )
 
 // ExplanationBlock is a single block in an explanation
@@ -123,17 +124,31 @@ type InterviewTipContent struct {
 	Content string `json:"content"`
 }
 
+type ProblemStatementContent struct {
+	Description string    `json:"description"`
+	Examples    []Example `json:"examples"`
+	Constraints []string  `json:"constraints"`
+}
+
+type Example struct {
+	Input       string `json:"input"`
+	Output      string `json:"output"`
+	Explanation string `json:"explanation,omitempty"`
+}
+
 type ComparisonContent struct {
 	Approaches []Approach `json:"approaches"`
 }
 
 type Approach struct {
-	Name       string `json:"name"`
-	Time       string `json:"time"`
-	Space      string `json:"space"`
-	Pros       string `json:"pros,omitempty"`
-	Cons       string `json:"cons,omitempty"`
-	IsOptimal  bool   `json:"is_optimal"`
+	Name        string `json:"name"`
+	Time        string `json:"time"`
+	Space       string `json:"space"`
+	Pros        string `json:"pros,omitempty"`
+	Cons        string `json:"cons,omitempty"`
+	Code        string `json:"code,omitempty"`
+	Implemented bool   `json:"implemented,omitempty"`
+	IsOptimal   bool   `json:"is_optimal"`
 }
 
 type VisualizationContent struct {
