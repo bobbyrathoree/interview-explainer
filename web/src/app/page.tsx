@@ -85,10 +85,7 @@ export default function LibraryPage() {
         </div>
       ) : problems.length === 0 ? (
         <div className="text-center py-12">
-          <p className="text-text-muted mb-4">No problems yet</p>
-          <a href="/new" className="btn btn-primary">
-            Add your first problem
-          </a>
+          <p className="text-text-muted">No problems yet</p>
         </div>
       ) : (
         <div className="space-y-4">

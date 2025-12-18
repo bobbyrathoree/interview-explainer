@@ -73,7 +73,7 @@ export function BlockRenderer({ block, onAnnotate }: BlockRendererProps) {
       )
 
     case 'interview_tip':
-      return <InterviewTipBlock content={content.content as string} />
+      return <InterviewTipBlock content={content.text as string} />
 
     case 'comparison':
       return (
