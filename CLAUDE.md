@@ -34,14 +34,21 @@ interview-explainer/
 │   │   ├── app/               # App router pages
 │   │   ├── components/
 │   │   │   ├── blocks/        # Block renderers (the "canvas")
-│   │   │   ├── viz/           # Visualizations (TODO)
+│   │   │   ├── viz/           # Visualization components
 │   │   │   └── ui/            # Shared UI components
 │   │   ├── lib/               # Utilities and types
 │   │   └── styles/            # Global CSS
 │   └── package.json
 │
-├── Makefile                   # Development commands
-└── CLAUDE.md                  # This file
+├── schema/                     # JSON Schema for validation
+│   └── explanation.schema.json # Schema for problem explanations
+│
+├── examples/                   # Example explanation JSON files
+│
+├── validate.sh                # Schema validation script
+├── dev.sh                     # Development server script
+├── CLAUDE.md                  # This file (developer guide)
+└── CANVAS.md                  # Agent instructions for creating explanations
 ```
 
 ## Development Commands
@@ -76,10 +83,62 @@ User: [posts screenshot of LeetCode problem]
 Claude: I see this is "Course Schedule" - a cycle detection problem.
         Let me create an explanation...
         [Creates JSON with prose, insight, code, complexity blocks]
-        [Saves to database or examples/ folder]
+        [Validates against schema]
+        [Saves to database]
 ```
 
 See `examples/course-schedule.json` for a complete example.
+
+## Schema Validation (MANDATORY)
+
+**Before saving ANY explanation to the database, you MUST validate it against the JSON Schema.**
+
+### Validation Command
+
+```bash
+./validate.sh examples/new-problem.json
+```
+
+### What It Validates
+
+The schema (`schema/explanation.schema.json`) enforces:
+
+**Problem fields:**
+- Required: `id`, `title`, `source`, `source_number`, `difficulty`, `raw_text`, `tags`
+- `id` format: `source-number-slug` (e.g., `leetcode-207-course-schedule`)
+- `source` must be: `leetcode`, `project_euler`, `hackerrank`, `codeforces`, or `other`
+- `difficulty` must be: `easy`, `medium`, or `hard`
+
+**Block requirements:**
+- Every block needs `type`, `order`, and `content`
+- Block-specific content fields are validated (e.g., `code` block needs `language` and `code`)
+
+**Comparison block (CRITICAL):**
+- Every approach MUST have: `name`, `time`, `space`, `code`, `is_optimal`
+- `code` must be at least 20 characters (no empty strings or snippets)
+- Exactly ONE approach must have `implemented: true`
+- At least ONE approach must have `is_optimal: true`
+
+### Workflow
+
+1. Create the JSON file in `examples/`
+2. Run `./validate.sh examples/your-file.json`
+3. Fix any errors reported
+4. Only then POST to the API:
+   ```bash
+   jq '.problem' examples/your-file.json | curl -X POST http://localhost:8080/api/problems -H "Content-Type: application/json" -d @-
+
+   problem_id=$(jq -r '.problem.id' examples/your-file.json)
+   jq --arg pid "$problem_id" '{problem_id: $pid, blocks: .explanation.blocks}' examples/your-file.json | curl -X POST http://localhost:8080/api/explanations -H "Content-Type: application/json" -d @-
+   ```
+
+### If Validation Fails
+
+Do NOT save to the database. Fix the JSON first:
+- Missing fields → Add them
+- Wrong format → Correct it
+- Empty code → Write complete, runnable Python code
+- Missing `implemented: true` → Mark exactly one approach
 
 ## API Endpoints
 
