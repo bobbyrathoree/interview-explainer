@@ -31,6 +31,11 @@ func main() {
 		log.Fatalf("Failed to run migrations: %v", err)
 	}
 
+	// Seed default collections
+	if err := db.SeedExamplesCollection(); err != nil {
+		log.Printf("Warning: Failed to seed Examples collection: %v", err)
+	}
+
 	// Create router
 	r := chi.NewRouter()
 
@@ -61,6 +66,20 @@ func main() {
 			r.Get("/{id}", api.GetProblem(db))
 			r.Put("/{id}", api.UpdateProblem(db))
 			r.Delete("/{id}", api.DeleteProblem(db))
+			r.Get("/{id}/collections", api.GetProblemCollections(db))
+			r.Put("/{id}/collections", api.SetProblemCollections(db))
+		})
+
+		// Collections
+		r.Route("/collections", func(r chi.Router) {
+			r.Get("/", api.ListCollections(db))
+			r.Post("/", api.CreateCollection(db))
+			r.Get("/{id}", api.GetCollection(db))
+			r.Put("/{id}", api.UpdateCollection(db))
+			r.Delete("/{id}", api.DeleteCollection(db))
+			r.Get("/{id}/problems", api.GetCollectionProblems(db))
+			r.Post("/{id}/problems", api.AddProblemToCollection(db))
+			r.Delete("/{id}/problems/{problemId}", api.RemoveProblemFromCollection(db))
 		})
 
 		// Explanations

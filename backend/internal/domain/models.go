@@ -205,3 +205,16 @@ type ReviewSchedule struct {
 	LastRating   int       `json:"last_rating"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }
+
+// Collection represents a group of related problems (many-to-many relationship)
+type Collection struct {
+	ID           string    `json:"id"`
+	Name         string    `json:"name"`
+	Description  string    `json:"description,omitempty"`
+	Color        string    `json:"color"`
+	Icon         string    `json:"icon"`
+	Position     int       `json:"position"`
+	ProblemCount int       `json:"problem_count,omitempty"` // Computed field
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}

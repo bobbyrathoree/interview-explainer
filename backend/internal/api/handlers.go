@@ -337,3 +337,192 @@ func GenerateExplanation(db *storage.DB) http.HandlerFunc {
 		writeError(w, http.StatusNotImplemented, "AI generation handled via Claude Code CLI, not this endpoint")
 	}
 }
+
+// Collection handlers
+
+func ListCollections(db *storage.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		collections, err := db.ListCollections()
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		if collections == nil {
+			collections = []domain.Collection{}
+		}
+
+		writeJSON(w, http.StatusOK, collections)
+	}
+}
+
+func GetCollection(db *storage.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := chi.URLParam(r, "id")
+
+		collection, err := db.GetCollection(id)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		if collection == nil {
+			writeError(w, http.StatusNotFound, "collection not found")
+			return
+		}
+
+		writeJSON(w, http.StatusOK, collection)
+	}
+}
+
+func CreateCollection(db *storage.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var collection domain.Collection
+		if err := json.NewDecoder(r.Body).Decode(&collection); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+
+		if collection.Name == "" {
+			writeError(w, http.StatusBadRequest, "name is required")
+			return
+		}
+
+		if err := db.CreateCollection(&collection); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		writeJSON(w, http.StatusCreated, collection)
+	}
+}
+
+func UpdateCollection(db *storage.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := chi.URLParam(r, "id")
+
+		var collection domain.Collection
+		if err := json.NewDecoder(r.Body).Decode(&collection); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+
+		collection.ID = id
+
+		if err := db.UpdateCollection(&collection); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		writeJSON(w, http.StatusOK, collection)
+	}
+}
+
+func DeleteCollection(db *storage.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := chi.URLParam(r, "id")
+
+		if err := db.DeleteCollection(id); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func GetCollectionProblems(db *storage.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := chi.URLParam(r, "id")
+
+		problems, err := db.GetProblemsInCollection(id)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		if problems == nil {
+			problems = []domain.Problem{}
+		}
+
+		writeJSON(w, http.StatusOK, problems)
+	}
+}
+
+func AddProblemToCollection(db *storage.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		collectionID := chi.URLParam(r, "id")
+
+		var body struct {
+			ProblemID string `json:"problem_id"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+
+		if body.ProblemID == "" {
+			writeError(w, http.StatusBadRequest, "problem_id is required")
+			return
+		}
+
+		if err := db.AddProblemToCollection(collectionID, body.ProblemID); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func RemoveProblemFromCollection(db *storage.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		collectionID := chi.URLParam(r, "id")
+		problemID := chi.URLParam(r, "problemId")
+
+		if err := db.RemoveProblemFromCollection(collectionID, problemID); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
+func GetProblemCollections(db *storage.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := chi.URLParam(r, "id")
+
+		collections, err := db.GetCollectionsForProblem(id)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		if collections == nil {
+			collections = []domain.Collection{}
+		}
+
+		writeJSON(w, http.StatusOK, collections)
+	}
+}
+
+func SetProblemCollections(db *storage.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id := chi.URLParam(r, "id")
+
+		var body struct {
+			CollectionIDs []string `json:"collection_ids"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+
+		if err := db.SetProblemCollections(id, body.CollectionIDs); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}

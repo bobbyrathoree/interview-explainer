@@ -1,4 +1,4 @@
-import { Annotation, AnnotationType } from './types'
+import { Annotation, AnnotationType, Collection, Problem } from './types'
 
 // API Configuration
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
@@ -134,4 +134,108 @@ export async function deleteAnnotation(id: string): Promise<void> {
     console.error('Network error deleting annotation:', error)
     throw new Error('Failed to delete annotation. Please check your connection.')
   }
+}
+
+// ============================================================================
+// Collections API
+// ============================================================================
+
+/**
+ * Fetch all collections
+ */
+export async function fetchCollections(): Promise<Collection[]> {
+  const response = await fetch(`${API_BASE_URL}/api/collections`)
+  return handleResponse<Collection[]>(response)
+}
+
+/**
+ * Fetch a single collection by ID
+ */
+export async function fetchCollection(id: string): Promise<Collection> {
+  const response = await fetch(`${API_BASE_URL}/api/collections/${id}`)
+  return handleResponse<Collection>(response)
+}
+
+/**
+ * Create a new collection
+ */
+export async function createCollection(data: Partial<Collection>): Promise<Collection> {
+  const response = await fetch(`${API_BASE_URL}/api/collections`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  return handleResponse<Collection>(response)
+}
+
+/**
+ * Update an existing collection
+ */
+export async function updateCollection(id: string, data: Partial<Collection>): Promise<Collection> {
+  const response = await fetch(`${API_BASE_URL}/api/collections/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  return handleResponse<Collection>(response)
+}
+
+/**
+ * Delete a collection
+ */
+export async function deleteCollection(id: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/collections/${id}`, {
+    method: 'DELETE',
+  })
+  return handleResponse<void>(response)
+}
+
+/**
+ * Fetch all problems in a collection
+ */
+export async function fetchCollectionProblems(collectionId: string): Promise<Problem[]> {
+  const response = await fetch(`${API_BASE_URL}/api/collections/${collectionId}/problems`)
+  return handleResponse<Problem[]>(response)
+}
+
+/**
+ * Add a problem to a collection
+ */
+export async function addProblemToCollection(collectionId: string, problemId: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/collections/${collectionId}/problems`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ problem_id: problemId }),
+  })
+  return handleResponse<void>(response)
+}
+
+/**
+ * Remove a problem from a collection
+ */
+export async function removeProblemFromCollection(collectionId: string, problemId: string): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/collections/${collectionId}/problems/${problemId}`, {
+    method: 'DELETE',
+  })
+  return handleResponse<void>(response)
+}
+
+/**
+ * Fetch all collections a problem belongs to
+ */
+export async function fetchProblemCollections(problemId: string): Promise<Collection[]> {
+  const response = await fetch(`${API_BASE_URL}/api/problems/${problemId}/collections`)
+  return handleResponse<Collection[]>(response)
+}
+
+/**
+ * Set all collections for a problem (bulk update)
+ */
+export async function setProblemCollections(problemId: string, collectionIds: string[]): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/api/problems/${problemId}/collections`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ collection_ids: collectionIds }),
+  })
+  return handleResponse<void>(response)
 }

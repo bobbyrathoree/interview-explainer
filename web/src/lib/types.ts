@@ -150,3 +150,15 @@ export interface ReviewQueueItem {
   days_overdue: number
   status: 'overdue' | 'due_today' | 'upcoming' | 'new'
 }
+
+export interface Collection {
+  id: string
+  name: string
+  description?: string
+  color: string
+  icon: string
+  position: number
+  problem_count?: number
+  created_at: string
+  updated_at: string
+}

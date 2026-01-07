@@ -102,3 +102,19 @@ func ExtractLeetCodeNumber(s string) string {
 
 	return ""
 }
+
+// GenerateCollectionID creates a deterministic, human-readable ID for a collection.
+//
+// Format: collection-{slugified-name}
+//
+// Examples:
+//   - "Google Interview" → "collection-google-interview"
+//   - "Arrays & Strings" → "collection-arrays-strings"
+//   - "Examples" → "collection-examples"
+func GenerateCollectionID(name string) string {
+	slug := slugify(name)
+	if slug == "" {
+		return "collection-unnamed"
+	}
+	return "collection-" + slug
+}

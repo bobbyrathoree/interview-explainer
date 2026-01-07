@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
-import { Problem, Explanation } from '@/lib/types'
+import { Problem, Explanation, Collection } from '@/lib/types'
 import { ExplanationViewer } from '@/components/ui/ExplanationViewer'
+import { CollectionPicker } from '@/components/ui/CollectionPicker'
+import { fetchProblemCollections } from '@/lib/api'
 import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 
@@ -13,6 +15,7 @@ export default function ProblemPage() {
 
   const [problem, setProblem] = useState<Problem | null>(null)
   const [explanation, setExplanation] = useState<Explanation | null>(null)
+  const [problemCollections, setProblemCollections] = useState<Collection[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [stepMode, setStepMode] = useState(false)
@@ -47,6 +50,10 @@ export default function ProblemPage() {
 
         setExplanation(explanationObj)
         setStepMode(explanationObj?.step_mode || false)
+
+        // Fetch collections this problem belongs to
+        const collections = await fetchProblemCollections(id)
+        setProblemCollections(collections || [])
       } catch (err) {
         setError(err instanceof Error ? err.message : 'An error occurred')
       } finally {
@@ -58,6 +65,11 @@ export default function ProblemPage() {
       fetchData()
     }
   }, [id])
+
+  const loadCollections = async () => {
+    const collections = await fetchProblemCollections(id)
+    setProblemCollections(collections || [])
+  }
 
   const handleToggleStepMode = () => {
     setStepMode(prev => !prev)
@@ -151,6 +163,27 @@ export default function ProblemPage() {
                 View on {problem.source}
               </a>
             )}
+          </div>
+
+          {/* Collections */}
+          <div className="flex items-center gap-2 flex-wrap mb-4">
+            {problemCollections.map((collection) => (
+              <span
+                key={collection.id}
+                className="px-2 py-1 text-xs rounded-md font-medium"
+                style={{
+                  backgroundColor: collection.color + '20',
+                  color: collection.color,
+                }}
+              >
+                {collection.name}
+              </span>
+            ))}
+            <CollectionPicker
+              problemId={id}
+              currentCollectionIds={problemCollections.map((c) => c.id)}
+              onUpdate={loadCollections}
+            />
           </div>
 
           {/* Tags */}
